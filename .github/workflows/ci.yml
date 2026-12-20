@@ -73,7 +73,7 @@ jobs:
           # Install from this commit: mise needs a branch to fast-forward on the re-run.
           git switch -q -C ci-under-test
           if [ "$SET" = all ]; then
-            list=$(ls .config/mise/config.*.toml | sed 's|.*/config\.||; s|\.toml$||' | grep -v local)
+            list=$(for f in .config/mise/config.*.toml; do n=${f##*/config.}; echo "${n%.toml}"; done | grep -v local)
           else
             list=$(sed -n 's/^env *= *//p' .config/mise/miserc.toml | tr -d '[]" ' | tr ',' '\n')
           fi
