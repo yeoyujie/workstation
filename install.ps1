@@ -34,7 +34,18 @@ function IsSetUp {
     $target = [IO.Path]::GetFullPath((@($link.Target)[0] -replace '^\\\\\?\\', '')).TrimEnd('\')
     $target -eq [IO.Path]::GetFullPath((Join-Path $checkout '.config\mise')).TrimEnd('\')
 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git is needed: winget install Git.Git, then run this again' }
+# Pick up PATH changes from winget installs without opening a new terminal.
+function RefreshPath {
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+                [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+# git fetches the repo, here and in mise bootstrap. Windows doesn't ship it.
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Info 'Installing Git'
+    winget install --id Git.Git --exact --accept-source-agreements --accept-package-agreements
+    RefreshPath
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'could not install Git: winget install Git.Git, then run this again' }
+}
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "workstation-$PID"
 git clone -q --depth 1 $repoUrl $tmp
 if ($LASTEXITCODE -ne 0) { throw "could not read $repoUrl" }
@@ -173,9 +184,7 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
 } else {
     Info 'Installing mise'
     winget install --id jdx.mise --exact --accept-source-agreements --accept-package-agreements
-    # Pick up the PATH change without opening a new terminal
-    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
-                [Environment]::GetEnvironmentVariable('Path', 'User')
+    RefreshPath
 }
 
 # 2. bootstrap needs ~/.config/mise to be missing, empty, or already the link it makes.

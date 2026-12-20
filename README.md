@@ -52,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.s
 irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1 | iex
 ```
 
-Needs `git` (mise uses it to fetch this repo). To install from a fork, set `WORKSTATION_REPO` to its git URL first.
+Needs `git`, which fetches this repo (on Windows the installer installs Git through winget if it's missing). To install from a fork, set `WORKSTATION_REPO` to its git URL first.
 
 > WSL and Windows are separate machines as far as mise is concerned. Run the first line inside WSL and the second on Windows if you want the tools in both.
 
