@@ -48,11 +48,5 @@ else
 fi
 exit $status
 """
-run_windows = """
-$status = 0
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { "skip docker: not installed (tick the docker module)" }
-else { docker info *> $null; if ($LASTEXITCODE -eq 0) { "ok   docker: running" } else { "FAIL docker: not reachable. Start Docker Desktop."; $status = 1 } }
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { "skip gh: not installed (tick the gh module)" }
-else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { "ok   gh: logged in" } else { "FAIL gh: run 'gh auth login --web'"; $status = 1 } }
-exit $status
-"""
+# mise runs Windows tasks with cmd.exe, so call PowerShell (5.1 ships with Windows) on one line.
+run_windows = """powershell -NoProfile -Command "$s = 0; if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { 'skip docker: not installed (tick the docker module)' } else { docker info *> $null; if ($LASTEXITCODE -eq 0) { 'ok   docker: running' } else { 'FAIL docker: not reachable. Start Docker Desktop.'; $s = 1 } }; if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { 'skip gh: not installed (tick the gh module)' } else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { 'ok   gh: logged in' } else { 'FAIL gh: run ''gh auth login --web'''; $s = 1 } }; exit $s\""""
