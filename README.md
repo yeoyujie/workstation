@@ -43,12 +43,19 @@ No clone needed. Run one line:
 **macOS / Linux / WSL**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash
+curl -fsSL https://workstation.yeoyujie.workers.dev | bash
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
+irm https://workstation.yeoyujie.workers.dev | iex
+```
+
+The short URL is a [Cloudflare Worker](worker/src/index.ts) that redirects to the script on GitHub `main`: PowerShell gets `install.ps1`, everything else gets `install.sh`. If it's ever unreachable, use GitHub directly; the installers are the same:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash
 irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1 | iex
 ```
 
@@ -96,7 +103,7 @@ up/down move  space toggle  a all/none  d defaults  enter install  q quit
 `j`/`k` also move. Skip the checklist with an option, passed after `bash -s --`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- --yes
+curl -fsSL https://workstation.yeoyujie.workers.dev | bash -s -- --yes
   --yes        # keep this machine's modules (also what happens when not run in a terminal)
   --defaults   # the defaults, and follow them as they change
   --all        # every module
@@ -104,7 +111,7 @@ curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.s
   --modules go,node,gh   # exactly these modules
 ```
 
-PowerShell takes `-Yes`, `-Defaults`, `-All`, `-None` or `-Modules go,node,gh`: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1))) -Defaults`.
+PowerShell takes `-Yes`, `-Defaults`, `-All`, `-None` or `-Modules go,node,gh`: `& ([scriptblock]::Create((irm https://workstation.yeoyujie.workers.dev))) -Defaults`.
 
 The choice is stored the way mise selects modules, as `env = [...]`:
 
@@ -131,6 +138,14 @@ mise bootstrap --update     # pull new commits and apply them
 - **Which tools:** each machine ticks its modules; `miserc.toml` sets what a new machine starts with. The tools here are meant to work on all three OSes; gcloud on native Windows is untested.
 - **One OS only:** `foo = { version = "latest", os = ["macos"] }` (also `linux`, `windows`, `unix`, `macos/arm64`).
 - **One machine only** (e.g. work laptop): `~/.config/mise/config.local.toml`. It lands in the checkout's `.config/mise` through the link, is ignored by git, and overrides the shared config.
+
+## The short URL
+
+`worker/` holds the Worker behind `workstation.yeoyujie.workers.dev`. It keeps no copy of the scripts, only redirects to them on GitHub `main`, so a merged change is live without a deploy. CI runs its tests and a dry-run build on every pull request. Only a change to `worker/` itself needs a deploy, done by hand:
+
+```sh
+cd worker && npm ci && npx cf auth login && npm run deploy
+```
 
 ## Notes
 

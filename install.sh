@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up this machine from the workstation repo on macOS, Linux or WSL. No clone needed:
-#   curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash
+#   curl -fsSL https://workstation.yeoyujie.workers.dev | bash
 # Installs mise, lets you pick tools (mise modules) from a checklist, then `mise bootstrap --from`
 # the repo, which keeps its own checkout, links ~/.config/mise into it and installs packages, shell
 # activation and tools. Safe to re-run; it also picks up new commits (fast-forward only).
@@ -32,7 +32,7 @@ is_set_up && SAVED="$CONFIG_DIR/miserc.local.toml"
 
 usage() {
   cat <<EOF
-Usage: curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- [option]
+Usage: curl -fsSL https://workstation.yeoyujie.workers.dev | bash -s -- [option]
 Options: --yes | --defaults | --all | --none | --modules <list>
 
 Every tool is a mise module (.config/mise/config.<name>.toml). The defaults are listed in
