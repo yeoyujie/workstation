@@ -1,5 +1,10 @@
 # workstation
 
+[![CI](https://github.com/yeoyujie/workstation/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yeoyujie/workstation/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yeoyujie/workstation)](https://github.com/yeoyujie/workstation/releases/latest)
+[![Built with mise](https://img.shields.io/badge/built%20with-mise-1f6feb)](https://mise.jdx.dev)
+![Platforms: macOS, Linux, WSL, Windows](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20WSL%20%7C%20Windows-555)
+
 My dev machine setup, managed with [mise](https://mise.jdx.dev). One config, three platforms: macOS, Linux/WSL and Windows.
 
 ## Tools
@@ -62,6 +67,19 @@ irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1 | ie
 Needs `git`, which fetches this repo (on Windows the installer installs Git through winget if it's missing). To install from a fork, set `WORKSTATION_REPO` to its git URL first.
 
 > WSL and Windows are separate machines as far as mise is concerned. Run the first line inside WSL and the second on Windows if you want the tools in both.
+
+### How it works
+
+```mermaid
+flowchart TD
+    A["curl -fsSL https://workstation.yeoyujie.workers.dev | bash<br/>irm https://workstation.yeoyujie.workers.dev | iex"] --> W{{"Cloudflare Worker<br/>PowerShell gets install.ps1, anything else install.sh"}}
+    W -- "302 redirect" --> S["install.sh / install.ps1<br/>from GitHub main"]
+    S --> C["Checklist: tick modules<br/>(read from a throwaway clone)"]
+    C --> M["Install mise"]
+    M --> B["mise bootstrap --from github.com/yeoyujie/workstation"]
+    B --> R["mise's own checkout of this repo<br/>~/.config/mise links to its .config/mise"]
+    B --> T["Packages, shell activation<br/>and the tools of the ticked modules"]
+```
 
 The installer:
 

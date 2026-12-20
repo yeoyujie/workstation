@@ -10,6 +10,8 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 
 ### Added
 
+- A short install URL, `https://workstation.yeoyujie.workers.dev`, served by a Cloudflare Worker that redirects PowerShell to `install.ps1` and everything else to `install.sh` on GitHub `main`. The raw GitHub URLs still work.
+- README badges and a diagram of how the install works.
 - A changelog, and release notes grouped by pull request label.
 
 ## [1.0.0] - 2026-12-20
