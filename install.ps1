@@ -187,9 +187,14 @@ if ($sameAsDefaults -and -not $others.Count) {
 # so pass the same choice for this run too.
 $env:MISE_ENV = $chosen -join ','
 
-# 1. Install mise
+# 1. Install mise, or update it on a re-run. mise refuses to update itself when winget installed
+#    it, so winget does it. A mise installed some other way stays as it is.
 if (Get-Command mise -ErrorAction SilentlyContinue) {
-    Info "mise already installed: $(mise --version)"
+    Info "Updating mise $(mise --version)"
+    winget upgrade --id jdx.mise --exact --accept-source-agreements --accept-package-agreements | Out-Host
+    # 0x8A15002B: no newer version. Anything else (say, mise not from winget) leaves mise as it is.
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { Info "Could not update mise with winget; going on with $(mise --version)" }
+    RefreshPath
 } else {
     Info 'Installing mise'
     winget install --id jdx.mise --exact --accept-source-agreements --accept-package-agreements

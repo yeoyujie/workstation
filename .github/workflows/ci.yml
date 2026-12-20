@@ -144,3 +144,66 @@ jobs:
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           pwsh -Command 'mise ls; if (-not $?) { exit 1 }; mise run doctor; exit $LASTEXITCODE'
+
+  update:
+    # Re-running the one-liner updates mise first. Start from an older mise to prove it. On Linux,
+    # also start from one whose packager turned off self-update, as Homebrew and apt builds do:
+    # the installer must say so and carry on with the mise it has.
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install from this commit
+        shell: bash
+        run: git switch -q -C ci-under-test
+
+      - name: Update an older mise (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        env:
+          WORKSTATION_REPO: file://${{ github.workspace }}
+        run: |
+          mise="$HOME/.local/bin/mise"
+          curl -fsSL https://mise.run | MISE_VERSION=v2026.12.10 sh
+          echo "--- self-update turned off by the packager: the install goes on"
+          mkdir -p "$HOME/.local/lib" && touch "$HOME/.local/lib/.disable-self-update"
+          bash -s -- --none < "$GITHUB_WORKSPACE/install.sh" | tee out.log
+          grep -q "Could not update mise" out.log
+          [[ "$("$mise" --version)" == "2026.12.10 "* ]]
+          echo "--- self-update allowed: the re-run updates mise"
+          rm "$HOME/.local/lib/.disable-self-update"
+          bash -s -- --yes < "$GITHUB_WORKSPACE/install.sh"
+          new=$("$mise" --version)
+          [[ "$new" != "2026.12.10 "* ]] || { echo "mise was not updated"; exit 1; }
+          echo "updated to $new"
+          echo "--- the day-to-day command from the README"
+          "$mise" bootstrap --update --self-update --yes
+
+      - name: Update an older mise (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}
+        shell: pwsh
+        run: |
+          function RefreshPath { $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') }
+          winget install --id jdx.mise --exact --version 2026.12.9 --accept-source-agreements --accept-package-agreements
+          RefreshPath
+          $old = mise --version
+          $env:WORKSTATION_REPO = 'file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $script = Get-Content -Raw (Join-Path $env:GITHUB_WORKSPACE 'install.ps1')
+          & ([scriptblock]::Create($script)) -None
+          RefreshPath
+          $new = mise --version
+          if ($new -eq $old) { throw "mise was not updated: $new" }
+          Write-Host "updated $old -> $new"
+          Write-Host '--- the day-to-day commands from the README'
+          winget upgrade jdx.mise --accept-source-agreements --accept-package-agreements
+          mise bootstrap --update --yes

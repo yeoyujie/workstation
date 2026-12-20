@@ -73,7 +73,7 @@ flowchart TD
     A["curl -fsSL https://workstation.yeoyujie.workers.dev | bash<br/>irm https://workstation.yeoyujie.workers.dev | iex"] --> W{{"Cloudflare Worker<br/>PowerShell gets install.ps1, anything else install.sh"}}
     W -- "302 redirect" --> S["install.sh / install.ps1<br/>from GitHub main"]
     S --> C["Checklist: tick modules<br/>(read from a throwaway clone)"]
-    C --> M["Install mise"]
+    C --> M["Install mise, or update it on a re-run"]
     M --> B["mise bootstrap --from github.com/yeoyujie/workstation"]
     B --> R["mise's own checkout of this repo<br/>~/.config/mise links to its .config/mise"]
     B --> T["Packages, shell activation<br/>and the tools of the ticked modules"]
@@ -82,7 +82,7 @@ flowchart TD
 The installer:
 
 1. Opens the [checklist](#choosing-tools), reading the module list from a throwaway copy of the repo
-2. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows)
+2. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows), or updates it on a re-run
 3. Moves any other `~/.config/mise` (your own folder, or a link to somewhere else) aside to `~/.config/mise.bak.<time>`
 4. On Windows, adds mise activation to the PowerShell `$PROFILE` (mise bootstrap's shell activation covers bash, zsh and fish only)
 5. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
@@ -141,13 +141,21 @@ To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a fir
 ## Day to day
 
 ```sh
+mise bootstrap --update --self-update   # update mise, then pull new commits and apply them
 mise up                     # upgrade everything
 mise ls                     # what's installed
 mise run doctor             # check Docker and the GitHub login
 mise doctor                 # diagnose mise itself
-mise bootstrap --update     # pull new commits and apply them
-# or re-run the install line to also change your tools in the checklist
+# or re-run the install line, which also updates mise, to change your tools in the checklist
 ```
+
+On Windows, winget installed mise, and mise won't update itself there. Update it with winget instead:
+
+```powershell
+winget upgrade jdx.mise; mise bootstrap --update
+```
+
+The same goes for a mise you installed with Homebrew or apt: `--self-update` stops and tells you to use that package manager (`brew upgrade mise`), then run `mise bootstrap --update`.
 
 ## How it handles different machines
 
