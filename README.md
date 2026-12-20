@@ -60,7 +60,7 @@ The installer:
 
 1. Opens the [checklist](#choosing-tools), reading the module list from a throwaway copy of the repo
 2. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows)
-3. Moves any existing `~/.config/mise` aside to `~/.config/mise.bak.<time>`
+3. Moves any other `~/.config/mise` (your own folder, or a link to somewhere else) aside to `~/.config/mise.bak.<time>`
 4. On Windows, adds mise activation to the PowerShell `$PROFILE` (mise bootstrap's shell activation covers bash, zsh and fish only)
 5. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
@@ -68,9 +68,9 @@ The installer:
    - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
    - installs the tools of the modules you ticked
 
-It is safe to re-run, and it fast-forwards mise's checkout first, so re-running the same line is also how you apply new commits. Then check the machine with `mise run doctor`.
+It is safe to re-run, and it fast-forwards mise's checkout first, so re-running the same line is also how you apply new commits. If it stops partway, for example on a network error, run the same line again: your checklist choice is kept. Then check the machine with `mise run doctor`.
 
-**Editing the config:** clone the repo and run `./install.sh` (or `install.ps1`) from the clone. The machine then uses your clone instead of mise's checkout, so local edits apply straight away; commit and push them to reach other machines.
+**Changing the config:** the one line is the only way to install. Clone or fork the repo only to change it: push your change, then run the line (with `WORKSTATION_REPO` set to your fork) or `mise bootstrap --update` on each machine. For a change on one machine only, see [config.local.toml](#how-it-handles-different-machines).
 
 ## Choosing tools
 
@@ -93,7 +93,7 @@ Selected: 10 modules, about 1.6 GB
 up/down move  space toggle  a all/none  d defaults  enter install  q quit
 ```
 
-`j`/`k` also move. Skip the checklist with an option, passed after `bash -s --` (or to `./install.sh` in a clone):
+`j`/`k` also move. Skip the checklist with an option, passed after `bash -s --`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- --yes
@@ -110,7 +110,7 @@ The choice is stored the way mise selects modules, as `env = [...]`:
 - `.config/mise/miserc.toml` (committed) lists the defaults.
 - `.config/mise/miserc.local.toml` (per machine, ignored by git) holds a machine's own list and overrides the defaults; `env = []` means no modules. If you pick exactly the defaults, the installer leaves `env` out of this file, so the machine picks up changes to the defaults.
 
-mise reads these files on every run, so `mise install` and `mise bootstrap --update` use the same modules. You can also edit them by hand, or run `mise -E rust,java bootstrap` once. Unticking a module stops managing its tools but leaves them on disk; `mise prune` removes them.
+mise reads these files on every run, so `mise install` and `mise bootstrap --update` use the same modules. To change a machine's modules, re-run the install line, or edit `miserc.local.toml` by hand. Unticking a module stops managing its tools but leaves them on disk; `mise prune` removes them.
 
 To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
 

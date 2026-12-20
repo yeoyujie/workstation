@@ -15,37 +15,24 @@ info() { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$1" >&2; exit 1; }
 has_tty() { (: </dev/tty) 2>/dev/null; }
 
-# --- Which checkout the module list comes from, before changing anything:
-#     1. run from a clone (to edit the config): that clone
-#     2. already set up: the checkout ~/.config/mise links into (mise's own, or your clone)
-#     3. new machine: a throwaway copy, only to draw the checklist; bootstrap fetches its own
-checkout_of() { git -C "$1" rev-parse --show-toplevel 2>/dev/null; }
-REPO="" ORIGIN="" TMP=""
-self="${BASH_SOURCE[0]:-}"
-if [ -n "$self" ] && [ -f "$self" ] && [ -f "$(dirname "$self")/.config/mise/miserc.toml" ]; then
-  REPO="$(checkout_of "$(dirname "$self")")" || die "$(dirname "$self") is not a git clone; use the curl | bash install instead"
-elif [ -L "$CONFIG_DIR" ] && [ -f "$CONFIG_DIR/miserc.toml" ]; then
-  REPO="$(checkout_of "$(cd -P "$CONFIG_DIR" && pwd)")" || REPO=""
-fi
-if [ -n "$REPO" ]; then
-  ORIGIN="$(git -C "$REPO" remote get-url origin)" || die "$REPO has no origin remote"
-  git -C "$REPO" pull --ff-only -q 2>/dev/null || info "Could not update $REPO; using it as is"
-  REPO_CONFIG="$REPO/.config/mise"
-else
-  command -v git >/dev/null 2>&1 || die "git is needed: install it, then run this again"
-  ORIGIN="$REPO_URL"
-  TMP="$(mktemp -d)"
-  trap 'rm -rf "$TMP"' EXIT
-  git clone -q --depth 1 "$REPO_URL" "$TMP/repo" || die "could not read $REPO_URL"
-  REPO_CONFIG="$TMP/repo/.config/mise"
-fi
-DEFAULTS="$REPO_CONFIG/miserc.toml"      # shared default modules (`env`), committed
-MISERC="$REPO_CONFIG/miserc.local.toml"   # this machine's own choice (`env`), ignored by git
+# --- The module list comes from a throwaway copy of the repo, before changing anything. mise keeps
+#     its own checkout (CHECKOUT) and links ~/.config/mise into it; a machine is set up when it does.
+CHECKOUT="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/bootstrap-repo"
+real_dir() { (cd -P "$1" 2>/dev/null && pwd); }
+is_set_up() { [ -L "$CONFIG_DIR" ] && [ "$(real_dir "$CONFIG_DIR")" = "$(real_dir "$CHECKOUT/.config/mise")" ]; }
+command -v git >/dev/null 2>&1 || die "git is needed: install it, then run this again"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+git clone -q --depth 1 "$REPO_URL" "$TMP/repo" || die "could not read $REPO_URL"
+DEFAULTS="$TMP/repo/.config/mise/miserc.toml"   # shared default modules (`env`), committed
+MISERC="$TMP/miserc.local.toml"                 # this run's choice, saved into the config at the end
+# This machine's own choice (`env`) from an earlier run, ignored by git.
+SAVED=""
+is_set_up && SAVED="$CONFIG_DIR/miserc.local.toml"
 
 usage() {
   cat <<EOF
 Usage: curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- [option]
-   or: ./install.sh [option]           (from a clone, to edit the config)
 Options: --yes | --defaults | --all | --none
 
 Every tool is a mise module (.config/mise/config.<name>.toml). The defaults are listed in
@@ -67,7 +54,7 @@ EOF
 names=() sections=() descs=() sizes=()
 trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
 
-for f in "$REPO_CONFIG"/config.*.toml; do
+for f in "$TMP/repo/.config/mise"/config.*.toml; do
   [ -e "$f" ] || continue
   name="${f##*/config.}"
   name="${name%.toml}"
@@ -92,7 +79,7 @@ read_env() {
 }
 defaults="$(read_env "$DEFAULTS" || true)"
 # This machine's modules: its own env if it set one (even an empty one), else the defaults.
-current="$(read_env "$MISERC")" || current="$defaults"
+current="$(read_env "$SAVED")" || current="$defaults"
 
 ticked=()
 for i in "${!names[@]}"; do
@@ -228,7 +215,7 @@ for i in "${!names[@]}"; do
   [ "${ticked[$i]}" = "$want" ] || same_as_defaults=0
 done
 others=""
-[ -f "$MISERC" ] && others="$(grep -v '^env *=' "$MISERC" || true)"
+[ -f "$SAVED" ] && others="$(grep -v '^env *=' "$SAVED" || true)"
 if [ "$same_as_defaults" = 1 ] && [ -z "$others" ]; then
   rm -f "$MISERC"
 else
@@ -258,26 +245,27 @@ else
 fi
 
 # --- 2. bootstrap needs ~/.config/mise to be missing, empty, or already the link it makes.
-#     Move any other existing config aside (older versions of this script linked only config.toml).
-if [ -L "$CONFIG_DIR" ]; then
-  :
-elif [ -d "$CONFIG_DIR" ] && [ -n "$(ls -A "$CONFIG_DIR")" ]; then
+#     Move anything else aside: your own config, or a link to another folder.
+if ! is_set_up && { [ -L "$CONFIG_DIR" ] || { [ -d "$CONFIG_DIR" ] && [ -n "$(ls -A "$CONFIG_DIR")" ]; }; }; then
   backup="$CONFIG_DIR.bak.$(date +%Y%m%d%H%M%S)"
   info "Moving existing $CONFIG_DIR to $backup"
   mv "$CONFIG_DIR" "$backup"
 fi
 
-# --- 3. Bootstrap: packages, dotfile edits, shell activation and tools. A new machine gets mise's
-#     own checkout of the repo; otherwise --from-dir reuses the checkout found above.
+# --- 3. Bootstrap: packages, dotfile edits, shell activation and tools. mise clones the repo into
+#     its own checkout on a new machine, and fast-forwards that checkout on a re-run.
 info "Installing modules: ${chosen[*]:-none} ($(selected_summary | sed 's/^Selected: //'))"
-from_dir=()
-[ -z "$TMP" ] && from_dir=(--from-dir "$REPO")
-bootstrap=("$MISE_BIN" bootstrap --from "$ORIGIN" ${from_dir[@]+"${from_dir[@]}"} --config-dir .config/mise --update)
+bootstrap=("$MISE_BIN" bootstrap --from "$REPO_URL" --config-dir .config/mise --update)
+rc=0
 # mise asks before editing shell files; under curl | bash, stdin is the script, so answer from the terminal.
-if has_tty; then "${bootstrap[@]}" </dev/tty; else "${bootstrap[@]}"; fi
+if has_tty; then "${bootstrap[@]}" </dev/tty || rc=$?; else "${bootstrap[@]}" || rc=$?; fi
 
-# A new machine's choice was written to the throwaway copy: move it into the real config.
-if [ -n "$TMP" ] && [ -f "$MISERC" ]; then cp "$MISERC" "$CONFIG_DIR/miserc.local.toml"; fi
+# Save the choice into the linked config, even when bootstrap stopped partway, so a re-run or
+# `mise bootstrap --update` finishes the same modules.
+if is_set_up; then
+  if [ -f "$MISERC" ]; then cp "$MISERC" "$CONFIG_DIR/miserc.local.toml"; else rm -f "$CONFIG_DIR/miserc.local.toml"; fi
+fi
+[ "$rc" = 0 ] || die "mise bootstrap failed (exit $rc); fix the error above, then run the same command again"
 
 info "Done. Open a new shell (or run: exec \$SHELL), then check with: mise run doctor"
 info "Unticked a module? Its tools stay on disk until you run: mise prune"

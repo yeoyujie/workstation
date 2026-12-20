@@ -1,7 +1,6 @@
 # Set up this machine from the workstation repo on Windows. No clone needed:
 #   irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1 | iex
 # With an option: & ([scriptblock]::Create((irm <same url>))) -Defaults
-# From a clone (to edit the config): powershell -ExecutionPolicy Bypass -File .\install.ps1 [option]
 # Safe to re-run.
 # Every tool is a mise module (.config\mise\config.<name>.toml). The defaults are listed in
 # .config\mise\miserc.toml; a machine that picks something else keeps its own list in
@@ -25,35 +24,25 @@ function Info($msg) { Write-Host "==> $msg" -ForegroundColor Blue }
 $repoUrl = if ($env:WORKSTATION_REPO) { $env:WORKSTATION_REPO } else { 'https://github.com/yeoyujie/workstation.git' }   # or a fork
 $configDir = Join-Path $HOME '.config\mise'
 
-# Which checkout the module list comes from, before changing anything:
-#   1. run from a clone (to edit the config): that clone
-#   2. already set up: the checkout ~/.config/mise links into (mise's own, or your clone)
-#   3. new machine: a throwaway copy, only to draw the checklist; bootstrap fetches its own
-function CheckoutOf($dir) { $top = git -C $dir rev-parse --show-toplevel 2>$null; if ($LASTEXITCODE -eq 0) { $top } }
-$repo = $null; $tmp = $null
-$link = Get-Item $configDir -ErrorAction SilentlyContinue
-if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot '.config\mise\miserc.toml'))) {
-    $repo = CheckoutOf $PSScriptRoot
-    if (-not $repo) { throw "$PSScriptRoot is not a git clone; use the irm | iex install instead" }
-} elseif ($link -and $link.LinkType -and (Test-Path (Join-Path $configDir 'miserc.toml'))) {
-    $repo = CheckoutOf (@($link.Target)[0])
+# The module list comes from a throwaway copy of the repo, before changing anything. mise keeps its
+# own checkout ($checkout) and links ~/.config/mise into it; a machine is set up when it does.
+$dataDir = if ($env:MISE_DATA_DIR) { $env:MISE_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'mise' }
+$checkout = Join-Path $dataDir 'bootstrap-repo'
+function IsSetUp {
+    $link = Get-Item $configDir -Force -ErrorAction SilentlyContinue
+    if (-not ($link -and $link.LinkType)) { return $false }
+    $target = [IO.Path]::GetFullPath((@($link.Target)[0] -replace '^\\\\\?\\', '')).TrimEnd('\')
+    $target -eq [IO.Path]::GetFullPath((Join-Path $checkout '.config\mise')).TrimEnd('\')
 }
-if ($repo) {
-    $origin = git -C $repo remote get-url origin
-    if ($LASTEXITCODE -ne 0) { throw "$repo has no origin remote" }
-    git -C $repo pull --ff-only -q 2>$null
-    if ($LASTEXITCODE -ne 0) { Info "Could not update $repo; using it as is" }
-    $repoConfig = Join-Path $repo '.config\mise'
-} else {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git is needed: winget install Git.Git, then run this again' }
-    $origin = $repoUrl
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) "workstation-$PID"
-    git clone -q --depth 1 $repoUrl $tmp
-    if ($LASTEXITCODE -ne 0) { throw "could not read $repoUrl" }
-    $repoConfig = Join-Path $tmp '.config\mise'
-}
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git is needed: winget install Git.Git, then run this again' }
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "workstation-$PID"
+git clone -q --depth 1 $repoUrl $tmp
+if ($LASTEXITCODE -ne 0) { throw "could not read $repoUrl" }
+$repoConfig = Join-Path $tmp '.config\mise'
 $defaultsFile = Join-Path $repoConfig 'miserc.toml'   # shared default modules (`env`), committed
-$miserc = Join-Path $repoConfig 'miserc.local.toml'   # this machine's own choice (`env`), ignored by git
+$miserc = Join-Path $tmp 'miserc.local.toml'          # this run's choice, saved into the config at the end
+# This machine's own choice (`env`) from an earlier run, ignored by git.
+$saved = if (IsSetUp) { Join-Path $configDir 'miserc.local.toml' } else { $null }
 
 # What can be installed: config.<name>.toml, line 1 "# Section | description | size".
 # Display only: these comments never decide what gets installed.
@@ -81,7 +70,7 @@ function ReadEnv($path) {
 $defaultEnv = ReadEnv $defaultsFile
 if ($null -eq $defaultEnv) { $defaultEnv = @() }
 # This machine's modules: its own env if it set one (even an empty one), else the defaults.
-$current = ReadEnv $miserc
+$current = if ($saved) { ReadEnv $saved } else { $null }
 if ($null -eq $current) { $current = $defaultEnv }
 foreach ($m in $items) { $m.Ticked = $current -contains $m.Name }
 function SetDefaults { foreach ($m in $items) { $m.Ticked = $defaultEnv -contains $m.Name } }
@@ -165,7 +154,7 @@ $chosen = @($order | Where-Object { $_.Ticked } | ForEach-Object { $_.Name })
 # defaults stores no env, so this machine follows miserc.toml when the defaults change.
 $sameAsDefaults = -not ($items | Where-Object { $_.Ticked -ne ($defaultEnv -contains $_.Name) })
 $others = @()
-if (Test-Path $miserc) { $others = @(Get-Content $miserc | Where-Object { $_ -notmatch '^env\s*=' }) }
+if ($saved -and (Test-Path $saved)) { $others = @(Get-Content $saved | Where-Object { $_ -notmatch '^env\s*=' }) }
 if ($sameAsDefaults -and -not $others.Count) {
     Remove-Item $miserc -ErrorAction SilentlyContinue
 } else {
@@ -190,9 +179,9 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
 }
 
 # 2. bootstrap needs ~/.config/mise to be missing, empty, or already the link it makes.
-#    Move any other existing config aside (older versions of this script linked only config.toml).
-$existing = Get-Item $configDir -ErrorAction SilentlyContinue
-if ($existing -and -not $existing.LinkType -and (Get-ChildItem -Force $configDir)) {
+#    Move anything else aside: your own config, or a link to another folder.
+$existing = Get-Item $configDir -Force -ErrorAction SilentlyContinue
+if ($existing -and -not (IsSetUp) -and ($existing.LinkType -or (Get-ChildItem -Force $configDir))) {
     $backup = "$configDir.bak.$(Get-Date -Format yyyyMMddHHmmss)"
     Info "Moving existing $configDir to $backup"
     Move-Item $configDir $backup
@@ -211,19 +200,21 @@ if (Select-String -Path $PROFILE -SimpleMatch 'mise activate' -Quiet) {
     Info "Added mise activation to $PROFILE"
 }
 
-# 4. Bootstrap: links ~/.config/mise into the repo, installs packages and tools, picks up new commits
-#    (fast-forward only). A new machine gets mise's own checkout; otherwise --from-dir reuses the one above.
+# 4. Bootstrap: packages, tools. mise clones the repo into its own checkout on a new machine, and
+#    fast-forwards that checkout on a re-run.
 $names = if ($chosen.Count) { $chosen -join ' ' } else { 'none' }
 Info "Installing modules: $names ($((SelectedSummary) -replace '^Selected: ', ''))"
-$fromDir = if ($tmp) { @() } else { @('--from-dir', $repo) }
-mise bootstrap --from $origin @fromDir --config-dir .config/mise --update
-if ($LASTEXITCODE -ne 0) { throw "mise bootstrap failed ($LASTEXITCODE)" }
+mise bootstrap --from $repoUrl --config-dir .config/mise --update
+$rc = $LASTEXITCODE
 
-# A new machine's choice was written to the throwaway copy: move it into the real config.
-if ($tmp) {
-    if (Test-Path $miserc) { Copy-Item $miserc (Join-Path $configDir 'miserc.local.toml') }
-    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+# Save the choice into the linked config, even when bootstrap stopped partway, so a re-run or
+# `mise bootstrap --update` finishes the same modules.
+if (IsSetUp) {
+    $dest = Join-Path $configDir 'miserc.local.toml'
+    if (Test-Path $miserc) { Copy-Item $miserc $dest -Force } else { Remove-Item $dest -ErrorAction SilentlyContinue }
 }
+Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+if ($rc -ne 0) { throw "mise bootstrap failed (exit $rc); fix the error above, then run the same command again" }
 
 Info 'Done. Open a new terminal, then check with: mise run doctor'
 Info 'Unticked a module? Its tools stay on disk until you run: mise prune'
