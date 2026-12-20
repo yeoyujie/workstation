@@ -87,10 +87,12 @@ jobs:
         env:
           WORKSTATION_REPO: file://${{ github.workspace }}
           MODULES: ${{ steps.pick.outputs.modules }}
+        # /bin/bash, as `curl | bash` gets on a Mac: Apple's bash 3.2, not a newer one from Homebrew.
         run: |
-          bash -s -- --modules "$MODULES" < "$GITHUB_WORKSPACE/install.sh"
+          /bin/bash --version | head -1
+          /bin/bash -s -- --modules "$MODULES" < "$GITHUB_WORKSPACE/install.sh"
           echo "--- re-run"
-          bash -s -- --yes < "$GITHUB_WORKSPACE/install.sh"
+          /bin/bash -s -- --yes < "$GITHUB_WORKSPACE/install.sh"
       - name: Doctor (macOS, Linux)
         if: runner.os != 'Windows'
         working-directory: ${{ runner.temp }}
@@ -112,6 +114,9 @@ jobs:
       - name: Doctor (Windows)
         if: runner.os == 'Windows'
         working-directory: ${{ runner.temp }}
-        # A new PowerShell that loads $PROFILE, as a user's new terminal.
+        # A new PowerShell that loads $PROFILE, as a user's new terminal. A new terminal reads PATH
+        # from the registry, where winget added mise; a CI step inherits the runner's old PATH.
         shell: pwsh
-        run: pwsh -Command 'mise ls; mise run doctor; exit $LASTEXITCODE'
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          pwsh -Command 'mise ls; if (-not $?) { exit 1 }; mise run doctor; exit $LASTEXITCODE'
