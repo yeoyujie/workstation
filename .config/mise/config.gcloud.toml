@@ -1,0 +1,5 @@
+# Cloud CLIs | Google Cloud SDK: gcloud, gsutil, bq | 522 MB
+# Module: tick it in the installer, or list "gcloud" in env in miserc.local.toml.
+
+[tools]
+gcloud = "latest"

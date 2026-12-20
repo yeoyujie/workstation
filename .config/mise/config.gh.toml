@@ -1,0 +1,5 @@
+# Git | GitHub CLI | 41 MB
+# Module: tick it in the installer, or list "gh" in env in miserc.local.toml.
+
+[tools]
+gh = "latest"

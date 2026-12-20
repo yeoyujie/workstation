@@ -1,0 +1,5 @@
+# Package managers | Node package manager | 66 MB
+# Module: tick it in the installer, or list "pnpm" in env in miserc.local.toml.
+
+[tools]
+pnpm = "latest"

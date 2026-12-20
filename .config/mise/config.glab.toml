@@ -1,0 +1,5 @@
+# Git | GitLab CLI | 57 MB
+# Module: tick it in the installer, or list "glab" in env in miserc.local.toml.
+
+[tools]
+glab = "latest"

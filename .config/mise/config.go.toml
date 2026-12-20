@@ -1,0 +1,5 @@
+# Languages | Go toolchain | 283 MB
+# Module: tick it in the installer, or list "go" in env in miserc.local.toml.
+
+[tools]
+go = "latest"

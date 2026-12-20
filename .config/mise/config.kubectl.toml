@@ -1,0 +1,5 @@
+# Infrastructure | Kubernetes CLI | 59 MB
+# Module: tick it in the installer, or list "kubectl" in env in miserc.local.toml.
+
+[tools]
+kubectl = "latest"

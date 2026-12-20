@@ -1,0 +1,5 @@
+# Infrastructure | Infrastructure as code | 124 MB
+# Module: tick it in the installer, or list "terraform" in env in miserc.local.toml.
+
+[tools]
+terraform = "latest"

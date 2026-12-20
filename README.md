@@ -4,27 +4,37 @@ My dev machine setup, managed with [mise](https://mise.jdx.dev). One config, thr
 
 ## Tools
 
-| Tool | What |
-|---|---|
-| [go](https://go.dev) | Go toolchain |
-| [rust](https://www.rust-lang.org) | Rust stable toolchain (rustc, cargo) via rustup |
-| [java](https://adoptium.net) | Temurin JDK 25 (LTS) |
-| [node](https://nodejs.org) | Node.js LTS; also runs `cf` |
-| [uv](https://docs.astral.sh/uv/) | Python packages and versions |
-| [pnpm](https://pnpm.io) | Node package manager |
-| [gh](https://cli.github.com) | GitHub CLI |
-| [aws-cli](https://aws.amazon.com/cli/) | AWS CLI v2 (`aws`) |
-| [azure-cli](https://learn.microsoft.com/cli/azure/) | Azure CLI (`az`) |
-| [gcloud](https://cloud.google.com/sdk/docs) | Google Cloud SDK (`gcloud`, `gsutil`, `bq`) |
-| [kubectl](https://kubernetes.io/docs/reference/kubectl/) | Kubernetes CLI |
-| [terraform](https://developer.hashicorp.com/terraform) | Infrastructure as code |
-| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel |
-| [cf](https://www.npmjs.com/package/cf) | Cloudflare CLI (`npm:cf`; plain `cf` in mise is Cloud Foundry). Projects still on Wrangler pin their own `wrangler`; run it with `pnpm exec wrangler` |
-| [codex](https://github.com/openai/codex) | OpenAI coding agent |
-| [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code |
-| Docker Desktop | macOS (Homebrew cask) and Windows (WinGet) only; see [Docker](#docker) |
+Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.html): its own `.config/mise/config.<name>.toml`, ticked or unticked per machine in the installer's checklist. Modules marked **default** are listed in [`.config/mise/miserc.toml`](.config/mise/miserc.toml) and come ticked on a new machine; you can untick any of them.
 
-All defined in [`.config/mise/config.toml`](.config/mise/config.toml).
+| Tool | What | Size | Default |
+|---|---|---:|:---:|
+| **AI coding agents** | | | |
+| [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
+| [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
+| **Apps** | | | |
+| [docker](#docker) | Docker Desktop with the `docker` CLI and Compose: macOS (Homebrew cask) and Windows (WinGet) only | | yes |
+| **Cloud CLIs** | | | |
+| [aws-cli](https://aws.amazon.com/cli/) | AWS CLI (`aws`) | 293 MB | |
+| [azure-cli](https://learn.microsoft.com/cli/azure/) | Azure CLI (`az`), installed from PyPI with uv | 389 MB | |
+| [cf](https://www.npmjs.com/package/cf) | Cloudflare CLI (`npm:cf`, plus the Node.js it runs on; plain `cf` in mise is Cloud Foundry). Projects still on Wrangler pin their own `wrangler`; run it with `pnpm exec wrangler` | 233 MB | yes |
+| [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel | 39 MB | yes |
+| [gcloud](https://cloud.google.com/sdk/docs) | Google Cloud SDK (`gcloud`, `gsutil`, `bq`) | 522 MB | |
+| **Git** | | | |
+| [gh](https://cli.github.com) | GitHub CLI | 41 MB | yes |
+| [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI | 57 MB | |
+| **Infrastructure** | | | |
+| [kubectl](https://kubernetes.io/docs/reference/kubectl/) | Kubernetes CLI | 59 MB | |
+| [terraform](https://developer.hashicorp.com/terraform) | Infrastructure as code | 124 MB | |
+| **Languages** | | | |
+| [go](https://go.dev) | Go toolchain | 283 MB | yes |
+| [java](https://adoptium.net) | Temurin JDK 25 LTS | 303 MB | |
+| [node](https://nodejs.org) | Node.js LTS | 232 MB | yes |
+| [rust](https://www.rust-lang.org) | Rust stable with rustfmt and clippy, without the offline docs (the docs would add about 930 MB) | 645 MB | |
+| **Package managers** | | | |
+| [pnpm](https://pnpm.io) | Node package manager | 66 MB | yes |
+| [uv](https://docs.astral.sh/uv/) | Python packages and versions | 39 MB | yes |
+
+Sizes are measured installs on Linux x64. The defaults come to about 1.6 GB; everything is about 4 GB. The checklist shows the same sizes and a running total.
 
 ## New machine
 
@@ -48,32 +58,76 @@ Needs `git` (mise uses it to fetch this repo). To install from a fork, set `WORK
 
 The installer:
 
-1. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows)
-2. Moves any existing `~/.config/mise` aside to `~/.config/mise.bak.<time>`
-3. Adds mise activation to `~/.bashrc` (and `~/.zshrc` if zsh is installed) or the PowerShell `$PROFILE`, using mise's full path. Bootstrap's own shell setup isn't used: it creates `~/.bash_profile`, which stops Ubuntu and WSL login shells from reading `~/.profile`.
-4. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
+1. Opens the [checklist](#choosing-tools), reading the module list from a throwaway copy of the repo
+2. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows)
+3. Moves any existing `~/.config/mise` aside to `~/.config/mise.bak.<time>`
+4. On Windows, adds mise activation to the PowerShell `$PROFILE` (mise bootstrap's shell activation covers bash, zsh and fish only)
+5. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
-   - installs `[bootstrap.packages]` (Docker Desktop on macOS and Windows)
-   - installs every tool in `[tools]`
+   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows)
+   - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
+   - installs the tools of the modules you ticked
 
 It is safe to re-run, and it fast-forwards mise's checkout first, so re-running the same line is also how you apply new commits. Then check the machine with `mise run doctor`.
 
 **Editing the config:** clone the repo and run `./install.sh` (or `install.ps1`) from the clone. The machine then uses your clone instead of mise's checkout, so local edits apply straight away; commit and push them to reach other machines.
 
+## Choosing tools
+
+Run the installer in a terminal and it opens a checklist, with this machine's modules ticked (the defaults on a new machine):
+
+```text
+Pick tools (d resets to the defaults)
+        Tool            Size  What
+AI coding agents
+  > [x] claude        303 MB  Claude Code
+    [x] codex         484 MB  OpenAI Codex CLI
+Apps
+    [x] docker                Docker Desktop with the docker CLI and Compose (macOS and Windows; not measured)
+Cloud CLIs
+    [ ] aws-cli       293 MB  AWS CLI
+    [ ] azure-cli     389 MB  Azure CLI, installed from PyPI with uv
+    [x] cf            233 MB  Cloudflare CLI (cf), plus the Node.js it runs on
+...
+Selected: 10 modules, about 1.6 GB
+up/down move  space toggle  a all/none  d defaults  enter install  q quit
+```
+
+`j`/`k` also move. Skip the checklist with an option, passed after `bash -s --` (or to `./install.sh` in a clone):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- --yes
+  --yes        # keep this machine's modules (also what happens when not run in a terminal)
+  --defaults   # the defaults, and follow them as they change
+  --all        # every module
+  --none       # no modules: just mise and the shell setup
+```
+
+PowerShell takes `-Yes`, `-Defaults`, `-All` or `-None`: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1))) -Defaults`.
+
+The choice is stored the way mise selects modules, as `env = [...]`:
+
+- `.config/mise/miserc.toml` (committed) lists the defaults.
+- `.config/mise/miserc.local.toml` (per machine, ignored by git) holds a machine's own list and overrides the defaults; `env = []` means no modules. If you pick exactly the defaults, the installer leaves `env` out of this file, so the machine picks up changes to the defaults.
+
+mise reads these files on every run, so `mise install` and `mise bootstrap --update` use the same modules. You can also edit them by hand, or run `mise -E rust,java bootstrap` once. Unticking a module stops managing its tools but leaves them on disk; `mise prune` removes them.
+
+To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
+
 ## Day to day
 
 ```sh
-mise use -g <tool>@latest   # add a tool (writes into the checkout through the link; commit it from a clone)
 mise up                     # upgrade everything
 mise ls                     # what's installed
 mise run doctor             # check Docker and the GitHub login
 mise doctor                 # diagnose mise itself
 mise bootstrap --update     # pull new commits and apply them
+# or re-run the install line to also change your tools in the checklist
 ```
 
 ## How it handles different machines
 
-- **Same tool everywhere:** put it in `[tools]`. Every tool here supports all three OSes.
+- **Which tools:** each machine ticks its modules; `miserc.toml` sets what a new machine starts with. The tools here are meant to work on all three OSes; gcloud on native Windows is untested.
 - **One OS only:** `foo = { version = "latest", os = ["macos"] }` (also `linux`, `windows`, `unix`, `macos/arm64`).
 - **One machine only** (e.g. work laptop): `~/.config/mise/config.local.toml`. It lands in the checkout's `.config/mise` through the link, is ignored by git, and overrides the shared config.
 
@@ -85,7 +139,7 @@ mise bootstrap --update     # pull new commits and apply them
 
 ## Docker
 
-Docker Desktop is installed on macOS and Windows and includes the `docker` CLI and Compose. Linux/WSL is deliberately left out:
+The `docker` module installs Docker Desktop on macOS and Windows, which includes the `docker` CLI and Compose. On Linux/WSL the module does nothing, on purpose:
 
 - **WSL:** use Docker Desktop on Windows and turn on this distro under *Settings > Resources > WSL integration*. A second engine inside the distro would clash with it.
 - **Native Linux:** install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).

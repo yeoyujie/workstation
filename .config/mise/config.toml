@@ -1,71 +1,58 @@
 # Global mise config, shared by macOS, Linux/WSL and Windows.
 # install.sh / install.ps1 run `mise bootstrap --config-dir .config/mise`, which links
-# ~/.config/mise to this folder, so `mise use -g` edits this file directly. Commit the changes.
+# ~/.config/mise to this folder. Add tools as modules rather than with `mise use -g`, which
+# would write them here and install them on every machine.
 #
+# Shared setup every machine gets. Each tool is a mise bootstrap module, config.<name>.toml
+# (line 1: "# Section | description | size", read by the installer's checklist). miserc.toml lists
+# the modules a machine gets by default; a machine's own choice goes in miserc.local.toml.
 # Per-machine overrides: ~/.config/mise/config.local.toml (not tracked).
 # OS-only entries: add `os = [...]`, e.g. foo = { version = "latest", os = ["macos"] }
 
 # Oldest mise that understands `bootstrap --config-dir` and the tables below.
 min_version = "2026.12.10"
 
-[tools]
-# Languages
-go = "latest"
-rust = "stable"
-java = "temurin-25"
-node = "lts"            # also runs cf (an npm package)
-uv = "latest"
-pnpm = "latest"
+# Shell activation, done by `mise bootstrap` (bash and zsh; install.ps1 handles PowerShell).
+[bootstrap.mise_shell_activate]
+bash = true
+zsh = true
 
-# Cloud and infra
-gh = "latest"
-aws-cli = "latest"
-azure-cli = "latest"     # installed from PyPI with uv
-gcloud = "latest"
-kubectl = "latest"
-terraform = "latest"
-cloudflared = "latest"
-"npm:cf" = "latest"     # Cloudflare CLI; plain `cf` in mise is Cloud Foundry. Wrangler projects pin their own wrangler.
-
-# Coding agents
-codex = "latest"
-claude = "latest"
-
-[env]
-# mise owns Claude Code's version (`mise up`); stop its self-updater from fighting it.
-DISABLE_AUTOUPDATER = "1"
-
-# Machine-wide apps mise can't manage as [tools]. Docker Desktop includes the docker CLI and compose.
-# Linux/WSL is left out on purpose: on WSL, use Docker Desktop's WSL integration instead of a
-# second engine inside the distro. `mise run doctor` checks it.
-[bootstrap.packages]
-"brew-cask:docker-desktop" = { os = "macos" }
-"winget:Docker.DockerDesktop" = { os = "windows" }
+# The activation blocks call `mise` by name, so put mise.run's ~/.local/bin on PATH first.
+# On Ubuntu/Debian a new ~/.bash_profile stops login shells from reading ~/.profile, so load it.
+[dotfiles]
+"~/.bash_profile/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
+"~/.bash_profile/profile" = { line = '[ -f "$HOME/.profile" ] && . "$HOME/.profile"', position = "prepend" }
+"~/.bashrc/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
+"~/.zshenv/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
 
 [tasks.doctor]
 description = "Check that Docker and GitHub logins work"
 run = """
 #!/bin/sh
 status=0
-if docker info >/dev/null 2>&1; then
+if ! command -v docker >/dev/null 2>&1; then
+  echo "skip docker: not installed (tick the docker module, or on WSL turn on Docker Desktop's WSL integration)"
+elif docker info >/dev/null 2>&1; then
   echo "ok   docker: running"
 else
   echo "FAIL docker: not reachable. Start Docker Desktop (on WSL, enable this distro under Settings > Resources > WSL integration)."
   status=1
 fi
-if gh auth status >/dev/null 2>&1; then
+if ! command -v gh >/dev/null 2>&1; then
+  echo "skip gh: not installed (tick the gh module)"
+elif gh auth status >/dev/null 2>&1; then
   echo "ok   gh: logged in"
 else
-  echo "FAIL gh: run 'mise exec gh@latest -- gh auth login --web'"
+  echo "FAIL gh: run 'gh auth login --web'"
   status=1
 fi
 exit $status
 """
 run_windows = """
 $status = 0
-docker info *> $null
-if ($LASTEXITCODE -eq 0) { "ok   docker: running" } else { "FAIL docker: not reachable. Start Docker Desktop."; $status = 1 }
-gh auth status *> $null
-if ($LASTEXITCODE -eq 0) { "ok   gh: logged in" } else { "FAIL gh: run 'gh auth login --web'"; $status = 1 }
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { "skip docker: not installed (tick the docker module)" }
+else { docker info *> $null; if ($LASTEXITCODE -eq 0) { "ok   docker: running" } else { "FAIL docker: not reachable. Start Docker Desktop."; $status = 1 } }
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { "skip gh: not installed (tick the gh module)" }
+else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { "ok   gh: logged in" } else { "FAIL gh: run 'gh auth login --web'"; $status = 1 } }
 exit $status
 """

@@ -1,0 +1,5 @@
+# Languages | Rust stable with rustfmt and clippy, no offline docs | 645 MB
+# Module: tick it in the installer, or list "rust" in env in miserc.local.toml.
+
+[tools]
+rust = { version = "stable", profile = "minimal", components = ["rustfmt", "clippy"] }

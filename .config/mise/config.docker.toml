@@ -1,0 +1,8 @@
+# Apps | Docker Desktop with the docker CLI and Compose (macOS and Windows; not measured) |
+# Module: tick it in the installer, or list "docker" in env in miserc.local.toml.
+# Linux/WSL is left out on purpose: on WSL, use Docker Desktop's WSL integration instead of a
+# second engine inside the distro. `mise run doctor` checks it.
+
+[bootstrap.packages]
+"brew-cask:docker-desktop" = { os = "macos" }
+"winget:Docker.DockerDesktop" = { os = "windows" }

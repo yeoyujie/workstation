@@ -1,0 +1,5 @@
+# Cloud CLIs | Cloudflare Tunnel | 39 MB
+# Module: tick it in the installer, or list "cloudflared" in env in miserc.local.toml.
+
+[tools]
+cloudflared = "latest"

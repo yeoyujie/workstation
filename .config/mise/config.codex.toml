@@ -1,0 +1,5 @@
+# AI coding agents | OpenAI Codex CLI | 484 MB
+# Module: tick it in the installer, or list "codex" in env in miserc.local.toml.
+
+[tools]
+codex = "latest"

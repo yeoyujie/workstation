@@ -1,0 +1,5 @@
+# Languages | Node.js LTS | 232 MB
+# Module: tick it in the installer, or list "node" in env in miserc.local.toml.
+
+[tools]
+node = "lts"

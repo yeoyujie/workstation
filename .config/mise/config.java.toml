@@ -1,0 +1,5 @@
+# Languages | Temurin JDK 25 LTS | 303 MB
+# Module: tick it in the installer, or list "java" in env in miserc.local.toml.
+
+[tools]
+java = "temurin-25"

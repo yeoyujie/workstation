@@ -1,0 +1,5 @@
+# Package managers | Python packages and versions | 39 MB
+# Module: tick it in the installer, or list "uv" in env in miserc.local.toml.
+
+[tools]
+uv = "latest"

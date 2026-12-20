@@ -1,0 +1,9 @@
+# AI coding agents | Claude Code | 303 MB
+# Module: tick it in the installer, or list "claude" in env in miserc.local.toml.
+
+[tools]
+claude = "latest"
+
+[env]
+# mise owns Claude Code's version (`mise up`); stop its self-updater from fighting it.
+DISABLE_AUTOUPDATER = "1"

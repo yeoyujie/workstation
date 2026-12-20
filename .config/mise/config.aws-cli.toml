@@ -1,0 +1,5 @@
+# Cloud CLIs | AWS CLI | 293 MB
+# Module: tick it in the installer, or list "aws-cli" in env in miserc.local.toml.
+
+[tools]
+aws-cli = "latest"
