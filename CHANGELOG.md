@@ -12,6 +12,8 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 
 - A short install URL, `https://workstation.yeoyujie.workers.dev`, served by a Cloudflare Worker that redirects PowerShell to `install.ps1` and everything else to `install.sh` on GitHub `main`. The raw GitHub URLs still work.
 - README badges and a diagram of how the install works.
+- Re-running the install line also updates mise: `mise self-update` on macOS and Linux, `winget upgrade` on Windows. A mise owned by Homebrew or apt is left as it is, and the install carries on.
+- The day-to-day update command, `mise bootstrap --update --self-update`, updates mise first (on Windows: `winget upgrade jdx.mise; mise bootstrap --update`).
 - A changelog, and release notes grouped by pull request label.
 
 ## [1.0.0] - 2026-12-20

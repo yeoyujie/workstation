@@ -247,12 +247,12 @@ fi
 MISE_ENV="$(IFS=,; echo "${chosen[*]:-}")"
 export MISE_ENV
 
-# --- 1. Install mise
-if command -v mise >/dev/null 2>&1; then
-  MISE_BIN="$(command -v mise)"
-  info "mise already installed: $("$MISE_BIN" --version)"
-elif [ -x "$MISE_BIN" ]; then
-  info "mise already installed: $("$MISE_BIN" --version)"
+# --- 1. Install mise, or update it on a re-run. A mise from a package manager (Homebrew, apt)
+#     refuses to update itself and says how to; the install goes on with the version it has.
+command -v mise >/dev/null 2>&1 && MISE_BIN="$(command -v mise)"
+if [ -x "$MISE_BIN" ]; then
+  info "Updating mise $("$MISE_BIN" --version)"
+  "$MISE_BIN" self-update --yes || info "Could not update mise; going on with $("$MISE_BIN" --version)"
 else
   info "Installing mise"
   curl -fsSL https://mise.run | sh
