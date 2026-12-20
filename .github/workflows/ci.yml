@@ -1,0 +1,117 @@
+# Lints the installers and the workflow files, then runs the installer the way the one-liner does
+# on Linux, macOS and Windows: once to install, once more to prove a re-run changes nothing, then
+# `mise run doctor`. Pull requests and pushes test the default modules; the weekly run tests every
+# module, to catch breakage from new tool or mise releases. Docker is left out: Docker Desktop
+# can't install or run on the hosted runners.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: "Modules to test: defaults or all"
+        type: choice
+        options: [defaults, all]
+        default: defaults
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck install.sh
+        run: shellcheck install.sh
+      - name: PSScriptAnalyzer install.ps1
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          # Write-Host is how the installer talks to the user, not output to capture.
+          $issues = Invoke-ScriptAnalyzer -Path install.ps1 -Severity Warning,Error -ExcludeRule PSAvoidUsingWriteHost
+          $issues | Format-Table -AutoSize
+          if ($issues) { exit 1 }
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
+
+  install:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      # gh reads it for the doctor's login check; mise uses it to avoid GitHub API rate limits.
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      SET: ${{ github.event_name == 'schedule' && 'all' || inputs.modules || 'defaults' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick modules
+        id: pick
+        shell: bash
+        run: |
+          # Install from this commit: mise needs a branch to fast-forward on the re-run.
+          git switch -q -C ci-under-test
+          if [ "$SET" = all ]; then
+            list=$(ls .config/mise/config.*.toml | sed 's|.*/config\.||; s|\.toml$||' | grep -v local)
+          else
+            list=$(sed -n 's/^env *= *//p' .config/mise/miserc.toml | tr -d '[]" ' | tr ',' '\n')
+          fi
+          modules=$(printf '%s\n' "$list" | grep -vx docker | paste -sd, -)
+          echo "Testing ($SET): $modules"
+          echo "modules=$modules" >> "$GITHUB_OUTPUT"
+
+      - name: Install (macOS, Linux)
+        if: runner.os != 'Windows'
+        working-directory: ${{ runner.temp }}
+        env:
+          WORKSTATION_REPO: file://${{ github.workspace }}
+          MODULES: ${{ steps.pick.outputs.modules }}
+        run: |
+          bash -s -- --modules "$MODULES" < "$GITHUB_WORKSPACE/install.sh"
+          echo "--- re-run"
+          bash -s -- --yes < "$GITHUB_WORKSPACE/install.sh"
+      - name: Doctor (macOS, Linux)
+        if: runner.os != 'Windows'
+        working-directory: ${{ runner.temp }}
+        # A login shell, as a user's new terminal: tools must be on PATH from the startup files alone.
+        run: bash -lic 'mise ls && mise run doctor'
+
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}
+        shell: pwsh
+        env:
+          MODULES: ${{ steps.pick.outputs.modules }}
+        run: |
+          $env:WORKSTATION_REPO = 'file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $script = Get-Content -Raw (Join-Path $env:GITHUB_WORKSPACE 'install.ps1')
+          & ([scriptblock]::Create($script)) -Modules $env:MODULES
+          Write-Host '--- re-run'
+          & ([scriptblock]::Create($script)) -Yes
+      - name: Doctor (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ runner.temp }}
+        # A new PowerShell that loads $PROFILE, as a user's new terminal.
+        shell: pwsh
+        run: pwsh -Command 'mise ls; mise run doctor; exit $LASTEXITCODE'

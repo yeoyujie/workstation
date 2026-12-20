@@ -1,0 +1,10 @@
+# The only pinned dependencies are the actions in the workflows; mise tools track `latest`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
