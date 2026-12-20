@@ -1,3 +1,5 @@
 # Per-machine mise overrides
 *.local.toml
 *.bak.*
+node_modules/
+.cloudflare/
