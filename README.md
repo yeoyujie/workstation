@@ -101,9 +101,10 @@ curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.s
   --defaults   # the defaults, and follow them as they change
   --all        # every module
   --none       # no modules: just mise and the shell setup
+  --modules go,node,gh   # exactly these modules
 ```
 
-PowerShell takes `-Yes`, `-Defaults`, `-All` or `-None`: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1))) -Defaults`.
+PowerShell takes `-Yes`, `-Defaults`, `-All`, `-None` or `-Modules go,node,gh`: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1))) -Defaults`.
 
 The choice is stored the way mise selects modules, as `env = [...]`:
 

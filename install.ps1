@@ -11,11 +11,13 @@
 #   -Defaults  no checklist: the default modules, and follow them as they change
 #   -All       no checklist: every module
 #   -None      no checklist: no modules (mise and shell setup only)
+#   -Modules go,node  no checklist: exactly these modules
 param(
     [switch]$Yes,
     [switch]$Defaults,
     [switch]$All,
-    [switch]$None
+    [switch]$None,
+    [string[]]$Modules
 )
 $ErrorActionPreference = 'Stop'
 
@@ -157,6 +159,13 @@ function Pick {
 if ($Defaults) { SetDefaults }
 elseif ($All) { foreach ($m in $items) { $m.Ticked = $true } }
 elseif ($None) { foreach ($m in $items) { $m.Ticked = $false } }
+elseif ($Modules) {
+    $wanted = @($Modules -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    foreach ($w in $wanted) {
+        if (-not ($items | Where-Object { $_.Name -eq $w })) { throw "unknown module: $w (modules: $(($items | ForEach-Object Name) -join ' '))" }
+    }
+    foreach ($m in $items) { $m.Ticked = $wanted -contains $m.Name }
+}
 elseif ($Yes -or -not [Environment]::UserInteractive -or [Console]::IsInputRedirected) { }
 else { Pick }
 $chosen = @($order | Where-Object { $_.Ticked } | ForEach-Object { $_.Name })

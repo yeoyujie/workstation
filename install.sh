@@ -33,7 +33,7 @@ is_set_up && SAVED="$CONFIG_DIR/miserc.local.toml"
 usage() {
   cat <<EOF
 Usage: curl -fsSL https://raw.githubusercontent.com/yeoyujie/workstation/main/install.sh | bash -s -- [option]
-Options: --yes | --defaults | --all | --none
+Options: --yes | --defaults | --all | --none | --modules <list>
 
 Every tool is a mise module (.config/mise/config.<name>.toml). The defaults are listed in
 .config/mise/miserc.toml; a machine that picks something else keeps its own list in
@@ -45,6 +45,7 @@ ticked:
   --defaults    no checklist: the default modules, and follow them as they change
   --all         no checklist: every module
   --none        no checklist: no modules (mise and shell setup only)
+  --modules go,node  no checklist: exactly these modules
   -h, --help    show this help
 EOF
 }
@@ -180,13 +181,16 @@ pick() {
 }
 
 # --- 0. Decide which modules to install, before changing anything.
-mode=""
+mode="" modules=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -y | --yes) mode=keep ;;
     --defaults) mode=defaults ;;
     --all) mode=all ;;
     --none) mode=none ;;
+    --modules)
+      [ $# -ge 2 ] || die "--modules needs a list, for example --modules go,node"
+      mode=modules; modules="$2"; shift ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; die "unknown option: $1" ;;
   esac
@@ -199,6 +203,16 @@ case "$mode" in
   defaults) set_defaults ;;
   all) set_all 1 ;;
   none) set_all 0 ;;
+  modules)
+    set_all 0
+    for m in ${modules//,/ }; do
+      found=0
+      for i in "${!names[@]}"; do
+        if [ "${names[$i]}" = "$m" ]; then ticked[i]=1; found=1; fi
+      done
+      [ "$found" = 1 ] || die "unknown module: $m (modules: ${names[*]})"
+    done
+    ;;
   pick) pick ;;
 esac
 
