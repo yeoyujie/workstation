@@ -1,5 +1,5 @@
 # Set up this machine from the workstation repo on Windows. No clone needed:
-#   irm https://raw.githubusercontent.com/yeoyujie/workstation/main/install.ps1 | iex
+#   irm https://workstation.yeoyujie.workers.dev | iex
 # With an option: & ([scriptblock]::Create((irm <same url>))) -Defaults
 # Safe to re-run.
 # Every tool is a mise module (.config\mise\config.<name>.toml). The defaults are listed in
