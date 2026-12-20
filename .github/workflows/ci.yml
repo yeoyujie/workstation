@@ -142,6 +142,8 @@ jobs:
         # from the registry, where winget added mise; a CI step inherits the runner's old PATH.
         shell: pwsh
         run: |
+          # The runner's own Docker engine checks the doctor's docker line; it sometimes starts stopped.
+          Start-Service docker -ErrorAction SilentlyContinue
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           pwsh -Command 'mise ls; if (-not $?) { exit 1 }; mise run doctor; exit $LASTEXITCODE'
 
