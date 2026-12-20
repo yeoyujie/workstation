@@ -1,4 +1,4 @@
-# Lints the installers and the workflow files, then runs the installer the way the one-liner does
+# Lints the installers and the workflow files, tests the workers.dev Worker, then runs the installer the way the one-liner does
 # on Linux, macOS and Windows: once to install, once more to prove a re-run changes nothing, then
 # `mise run doctor`. Pull requests and pushes test the default modules; the weekly run tests every
 # module, to catch breakage from new tool or mise releases. Docker is left out: Docker Desktop
@@ -48,6 +48,30 @@ jobs:
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
+
+  worker:
+    # Tests and builds the workers.dev Worker on every run, so this required check is never
+    # left pending. It needs no Cloudflare secret: deploys are done by hand (see the README).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build and dry-run the deploy
+        run: npm run check
 
   install:
     needs: lint
