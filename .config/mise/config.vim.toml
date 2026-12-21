@@ -1,0 +1,6 @@
+# Editor settings | Vim: links ~/.vimrc to this repo (macOS and Linux/WSL) | <1 MB
+# Module: tick it in the installer, or list "vim" in env in miserc.local.toml.
+
+[dotfiles."~/.vimrc"]
+source = "dotfiles/vimrc"
+variants = [{ os = "macos" }, { os = "linux" }]
