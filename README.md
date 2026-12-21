@@ -24,6 +24,9 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [cf](https://www.npmjs.com/package/cf) | Cloudflare CLI (`npm:cf`, plus the Node.js it runs on; plain `cf` in mise is Cloud Foundry). Projects still on Wrangler pin their own `wrangler`; run it with `pnpm exec wrangler` | 233 MB | yes |
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel | 39 MB | yes |
 | [gcloud](https://cloud.google.com/sdk/docs) | Google Cloud SDK (`gcloud`, `gsutil`, `bq`) | 522 MB | |
+| **Editor settings** | | | |
+| [vim](#editor-settings) | Links `~/.vimrc` to this repo (macOS and Linux/WSL) | <1 MB | |
+| [vscode](#editor-settings) | Links VS Code's `settings.json` and `keybindings.json` to this repo (macOS and Windows) and installs its extensions (macOS, Windows, and inside WSL) | <1 MB | |
 | **Git** | | | |
 | [gh](https://cli.github.com) | GitHub CLI | 41 MB | yes |
 | [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI | 57 MB | |
@@ -85,10 +88,12 @@ The installer:
 2. Installs mise (`mise.run` on macOS/Linux, `winget` on Windows), or updates it on a re-run
 3. Moves any other `~/.config/mise` (your own folder, or a link to somewhere else) aside to `~/.config/mise.bak.<time>`
 4. On Windows, adds mise activation to the PowerShell `$PROFILE` (mise bootstrap's shell activation covers bash, zsh and fish only)
-5. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
+5. If a ticked [editor module](#editor-settings) would replace a file you already have (say your own `~/.vimrc`), moves that file aside to `<file>.bak.<time>`
+6. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
    - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows)
    - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
+   - links the files of the ticked [editor modules](#editor-settings)
    - installs the tools of the modules you ticked
 
 It is safe to re-run, and it fast-forwards mise's checkout first, so re-running the same line is also how you apply new commits. If it stops partway, for example on a network error, run the same line again: your checklist choice is kept. Then check the machine with `mise run doctor`.
@@ -173,9 +178,25 @@ cd worker && npm ci && npx cf auth login && npm run deploy
 
 ## Notes
 
-- Claude Code's self-updater is disabled (`DISABLE_AUTOUPDATER=1`) because mise manages its version. Upgrade with `mise up claude`.
+- Claude Code's self-updater is disabled (`DISABLE_AUTOUPDATER=1`) because mise manages its version. Upgrade with `mise up claude`. That variable also stops Claude Code's plugin auto-update, so `FORCE_AUTOUPDATE_PLUGINS=1` turns it back on for plugin marketplaces that have auto-update enabled.
 - The config needs mise 2026.12.10 or newer (`min_version`). Older versions stop with upgrade instructions.
 - Tools mise installs come first on `PATH`, ahead of copies installed another way (for example `/usr/local/go`, `fnm`).
+
+## Editor settings
+
+The `vim` and `vscode` modules use mise's [`[dotfiles]`](https://mise.jdx.dev/dotfiles.html). The files live in [`.config/mise/dotfiles/`](.config/mise/dotfiles), and each target becomes a link to mise's checkout of this repo:
+
+| Module | File in the repo | Linked to |
+|---|---|---|
+| vim | `dotfiles/vimrc` | `~/.vimrc` (macOS, Linux/WSL) |
+| vscode | `dotfiles/vscode/settings.json`, `keybindings.json` | `~/Library/Application Support/Code/User/` (macOS), `%APPDATA%\Code\User\` (Windows) |
+
+The `vscode` module also installs the extensions listed in [`dotfiles/vscode/extensions.txt`](.config/mise/dotfiles/vscode/extensions.txt) that VS Code doesn't have yet, Monokai Pro included, on every `mise bootstrap` and `mise dot apply`: on macOS and Windows when VS Code is installed, and inside WSL for the lines marked `wsl`. Add a line to install one everywhere; removing a line doesn't uninstall it.
+
+- **Edits land in the checkout.** VS Code rewrites `settings.json` when you change a setting, and with a link that change is in mise's checkout. Commit it from there (`cd ~/.local/share/mise/bootstrap-repo`), or `mise bootstrap --update` can't fast-forward.
+- **Windows links only with Developer Mode.** Without it, mise copies the files instead, and changes you make in VS Code stay in that copy until you put them in the repo yourself. To switch to links, turn on Developer Mode and mise's `dotfiles.windows_symlinks` setting, then run `mise dot apply --force`.
+- **No VS Code on Linux/WSL.** On WSL, VS Code runs on Windows and reads the Windows files, so tick `vscode` in `install.ps1`. Language tools (Python, Ruff, ty, Go, Prettier) run inside WSL, though, so tick `vscode` in WSL too: it installs the lines marked `wsl` in `extensions.txt` through the VS Code server's own CLI, which downloads the Linux builds. Open a WSL folder in VS Code once first, so the server exists.
+- **Vim plugins** come from vim-plug. On a new machine the vimrc downloads vim-plug and installs the plugins, the fzf program and the `monokai_pro` colour scheme on first start (needs `curl` and `git`). Update them with `:PlugUpdate`; `:PlugClean` removes plugins no longer listed.
 
 ## Docker
 
