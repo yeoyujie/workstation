@@ -223,7 +223,28 @@ if (Select-String -Path $PROFILE -SimpleMatch 'mise activate' -Quiet) {
     Info "Added mise activation to $PROFILE"
 }
 
-# 4. Bootstrap: packages, tools. mise clones the repo into its own checkout on a new machine, and
+# 4. A ticked module's [dotfiles] entry won't replace a regular file, such as your own VS Code
+#    settings.json, and stops bootstrap.
+function BackupDotfiles {
+    $ErrorActionPreference = 'Continue'   # PowerShell 5.1 turns a native command's stderr into errors
+    $env:MISE_CONFIG_DIR = $repoConfig
+    try { $json = (mise dot status --json 2>$null) -join "`n"; $ok = $LASTEXITCODE -eq 0 }
+    finally { Remove-Item Env:MISE_CONFIG_DIR -ErrorAction SilentlyContinue }
+    if (-not $ok -or -not $json) { return }
+    $stamp = Get-Date -Format yyyyMMddHHmmss
+    foreach ($f in @(($json | ConvertFrom-Json).files)) {
+        if ($f.state -ne 'differs') { continue }
+        $path = if ($f.target.StartsWith('~')) { $HOME + $f.target.Substring(1) } else { $f.target }
+        $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        if ($item -and -not $item.PSIsContainer -and -not $item.LinkType) {
+            Info "Moving existing $($f.target) to $($f.target).bak.$stamp"
+            Move-Item -LiteralPath $path "$path.bak.$stamp"
+        }
+    }
+}
+if ($env:MISE_ENV) { BackupDotfiles }
+
+# 5. Bootstrap: packages, tools. mise clones the repo into its own checkout on a new machine, and
 #    fast-forwards that checkout on a re-run.
 $names = if ($chosen.Count) { $chosen -join ' ' } else { 'none' }
 Info "Installing modules: $names ($((SelectedSummary) -replace '^Selected: ', ''))"
