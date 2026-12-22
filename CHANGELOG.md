@@ -15,6 +15,13 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 - Re-running the install line also updates mise: `mise self-update` on macOS and Linux, `winget upgrade` on Windows. A mise owned by Homebrew or apt is left as it is, and the install carries on.
 - The day-to-day update command, `mise bootstrap --update --self-update`, updates mise first (on Windows: `winget upgrade jdx.mise; mise bootstrap --update`).
 - A changelog, and release notes grouped by pull request label.
+- `vim` and `vscode` modules that install the programs: vim through the system package manager on Linux/WSL and WinGet on Windows, VS Code through Homebrew on macOS and WinGet on Windows, including when ticked inside WSL.
+- A `powertoys` module that installs Microsoft PowerToys on Windows through WinGet, including when ticked inside WSL.
+- `vim-config` and `vscode-config` modules that link `~/.vimrc` and VS Code's `settings.json` to files in this repo, using mise's `[dotfiles]`. The `vscode-config` module also installs the extensions in `dotfiles/vscode/extensions.txt`. The installer moves any existing file in the way aside to `<file>.bak.<time>`.
+
+### Fixed
+
+- Claude Code plugins keep auto-updating with the `claude` module. Its `DISABLE_AUTOUPDATER=1` also stopped Claude Code's plugin auto-update; the module now sets `FORCE_AUTOUPDATE_PLUGINS=1` too.
 
 ## [1.0.0] - 2026-12-20
 
