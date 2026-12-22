@@ -1,0 +1,6 @@
+# Apps | Vim, from the system package manager (Linux/WSL; macOS ships it; not measured) |
+# Module: tick it in the installer, or list "vim" in env in miserc.local.toml.
+# The program only; the vim-config module links the vimrc.
+
+[bootstrap.packages]
+vim = { os = "linux" }
