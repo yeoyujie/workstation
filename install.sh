@@ -266,7 +266,25 @@ if ! is_set_up && { [ -L "$CONFIG_DIR" ] || { [ -d "$CONFIG_DIR" ] && [ -n "$(ls
   mv "$CONFIG_DIR" "$backup"
 fi
 
-# --- 3. Bootstrap: packages, dotfile edits, shell activation and tools. mise clones the repo into
+# --- 3. A ticked module's [dotfiles] link won't replace a regular file, such as your own ~/.vimrc,
+#     and stops bootstrap.
+backup_dotfiles() {
+  local json targets target path stamp
+  json="$(MISE_CONFIG_DIR="$TMP/repo/.config/mise" "$MISE_BIN" dot status --json 2>/dev/null)" || return 0
+  targets="$(printf '%s\n' "$json" | "$MISE_BIN" x jq -- jq -r '.files[] | select(.state == "differs") | .target' 2>/dev/null)" || return 0
+  stamp="$(date +%Y%m%d%H%M%S)"
+  printf '%s\n' "$targets" |
+    while IFS= read -r target; do
+      path="${target/#\~/$HOME}"
+      if [ -f "$path" ] && [ ! -L "$path" ]; then
+        info "Moving existing $target to $target.bak.$stamp"
+        mv "$path" "$path.bak.$stamp"
+      fi
+    done
+}
+if [ -n "$MISE_ENV" ]; then backup_dotfiles; fi
+
+# --- 4. Bootstrap: packages, dotfile edits, shell activation and tools. mise clones the repo into
 #     its own checkout on a new machine, and fast-forwards that checkout on a re-run.
 info "Installing modules: ${chosen[*]:-none} ($(selected_summary | sed 's/^Selected: //'))"
 bootstrap=("$MISE_BIN" bootstrap --from "$REPO_URL" --config-dir .config/mise --update)
