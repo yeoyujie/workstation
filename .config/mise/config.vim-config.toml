@@ -1,0 +1,4 @@
+# Editor settings | Vim: links ~/.vimrc to this repo | <1 MB
+
+[dotfiles."~/.vimrc"]
+source = "dotfiles/vimrc"
