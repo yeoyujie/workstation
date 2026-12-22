@@ -1,0 +1,20 @@
+# Apps | VS Code (macOS and Windows; ticked in WSL, installs it on Windows; not measured) |
+# Module: tick it in the installer, or list "vscode" in env in miserc.local.toml.
+# The program only; the vscode-config module links its settings and installs extensions.
+
+[bootstrap.packages]
+"brew-cask:visual-studio-code" = { os = "macos", adopt = true }
+"winget:Microsoft.VisualStudioCode" = { os = "windows" }
+
+# mise sees WSL as plain Linux, so the hook spots it and asks Windows' winget instead.
+[bootstrap.hooks.post-packages]
+description = "Install VS Code on Windows from WSL"
+run = '''
+grep -qi microsoft /proc/version 2>/dev/null || exit 0
+command -v winget.exe >/dev/null 2>&1 || { echo "skip VS Code: winget.exe isn't reachable from WSL; install VS Code on Windows"; exit 0; }
+cd /mnt/c 2>/dev/null || true
+winget.exe list --exact --id Microsoft.VisualStudioCode --accept-source-agreements >/dev/null 2>&1 && exit 0
+winget.exe install --exact --id Microsoft.VisualStudioCode --silent --accept-package-agreements --accept-source-agreements ||
+  echo "could not install VS Code on Windows"
+'''
+run_windows = "exit /b 0"
