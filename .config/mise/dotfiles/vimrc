@@ -1,0 +1,80 @@
+let s:plug = expand('~/.vim/autoload/plug.vim')
+if empty(glob(s:plug))
+  silent execute '!curl -fsLo ' . shellescape(s:plug) . ' --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+endif
+
+call plug#begin('~/.vim/plugged')
+Plug 'preservim/nerdtree'
+Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+Plug 'junegunn/fzf.vim'
+Plug 'tpope/vim-fugitive'
+Plug 'mbbill/undotree'
+Plug 'sheerun/vim-polyglot'
+Plug 'phanviet/vim-monokai-pro'
+call plug#end()   " also turns on filetype plugins, indent and syntax
+
+augroup plug_auto_install
+  autocmd!
+  autocmd VimEnter * if len(filter(values(g:plugs), '!isdirectory(v:val.dir)'))
+        \ | PlugInstall --sync | source $MYVIMRC | endif
+augroup END
+
+set termguicolors
+set background=dark
+silent! colorscheme monokai_pro
+highlight Normal guibg=NONE
+
+set number
+set cursorline
+set showcmd
+set laststatus=2
+set statusline=%F%m%r%h%w\ [FORMAT=%{&ff}]\ [TYPE=%{&filetype}]\ [LINE=%l/%L]\ [COL=%c]
+
+set tabstop=4 shiftwidth=4 softtabstop=4 expandtab smarttab
+set autoindent
+set textwidth=80
+set wrap
+set scrolloff=5 sidescrolloff=5
+set mouse=a
+set completeopt=menuone,noinsert,noselect
+
+augroup filetype_indent
+  autocmd!
+  autocmd FileType javascript,html setlocal tabstop=2 shiftwidth=2 softtabstop=2
+augroup END
+
+let s:undodir = expand('~/.vim/undodir')
+if !isdirectory(s:undodir)
+  call mkdir(s:undodir, 'p', 0700)
+endif
+let &undodir = s:undodir
+set undofile
+
+if has('clipboard')
+  set clipboard=unnamedplus
+else
+  let s:copy = executable('clip.exe') ? 'clip.exe' : executable('pbcopy') ? 'pbcopy' : ''
+  if !empty(s:copy)
+    augroup yank_to_clipboard
+      autocmd!
+      autocmd TextYankPost * if v:event.operator ==# 'y' | call system(s:copy, getreg(v:event.regname)) | endif
+    augroup END
+  endif
+endif
+
+set incsearch hlsearch
+set ignorecase smartcase
+set showmatch
+set wildmenu
+set wildmode=longest:full,full
+
+set winwidth=30 winminwidth=10
+set splitbelow splitright
+
+nnoremap <C-n> :NERDTreeToggle<CR>
+nnoremap <C-p> :Files<CR>
+nnoremap <leader>gs :Git<CR>
+nnoremap <leader>u :UndotreeToggle<CR>
+nnoremap <leader>w :w<CR>
+nnoremap <leader>q :q<CR>
+nnoremap <leader>Q :bufdo bd<CR>
