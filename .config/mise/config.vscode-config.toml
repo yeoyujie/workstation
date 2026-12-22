@@ -1,0 +1,43 @@
+# Editor settings | VS Code: links settings.json, installs extensions | <1 MB
+# Module: tick it in the installer, or list "vscode-config" in env in miserc.local.toml.
+# Settings only; the vscode module installs VS Code itself.
+# Windows links only with Developer Mode on; otherwise mise copies.
+# No settings on Linux: on WSL, VS Code runs on Windows and reads the Windows files, so tick this
+# module in install.ps1. Tick it in WSL too, for the language extensions that run inside WSL.
+
+[dotfiles."vscode/settings.json"]
+source = "dotfiles/vscode/settings.json"
+variants = [
+  { os = "macos", target = "~/Library/Application Support/Code/User/settings.json" },
+  { os = "windows", target = "~/AppData/Roaming/Code/User/settings.json" },
+]
+
+# On WSL, only the lines marked "wsl" go into the WSL side of VS Code, through the VS Code server's
+# own CLI: it downloads Linux builds, which the Windows copies (Ruff, ty, Python) can't stand in for.
+[bootstrap.hooks.post-dotfiles]
+description = "Install missing VS Code extensions"
+run = '''
+list="$HOME/.config/mise/dotfiles/vscode/extensions.txt"
+case "$(uname)" in
+  Darwin)
+    wsl_only=no
+    code=$(command -v code || echo "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code")
+    [ -x "$code" ] || { echo "skip VS Code extensions: VS Code is not installed"; exit 0; }
+    ;;
+  Linux)
+    grep -qi microsoft /proc/version 2>/dev/null || exit 0
+    wsl_only=yes
+    code=$(ls -t "$HOME"/.vscode-server/bin/*/bin/code-server "$HOME"/.vscode-server/cli/servers/*/server/bin/code-server 2>/dev/null | head -n 1)
+    [ -n "$code" ] || { echo "skip VS Code extensions in WSL: open a WSL folder in VS Code once, then run mise bootstrap again"; exit 0; }
+    ;;
+  *) exit 0 ;;
+esac
+have=$("$code" --list-extensions | tr '[:upper:]' '[:lower:]')
+grep -v '^#' "$list" | while read -r id where; do
+  [ -n "$id" ] || continue
+  [ "$wsl_only" = no ] || [ "$where" = wsl ] || continue
+  printf '%s\n' "$have" | grep -qxi "$id" || "$code" --install-extension "$id" || echo "could not install $id"
+done
+'''
+# mise runs Windows hooks with cmd.exe, so call PowerShell (5.1 ships with Windows) on one line.
+run_windows = '''powershell -NoProfile -Command "$code = (Get-Command code -ErrorAction SilentlyContinue).Source; if (-not $code) { $code = @((Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd'), (Join-Path $env:ProgramFiles 'Microsoft VS Code\bin\code.cmd')) | Where-Object { Test-Path $_ } | Select-Object -First 1 }; if (-not $code) { 'skip VS Code extensions: VS Code is not installed'; exit 0 }; $have = @(& $code --list-extensions) | ForEach-Object { $_.ToLower() }; foreach ($line in Get-Content (Join-Path $HOME '.config/mise/dotfiles/vscode/extensions.txt')) { $id = ($line.Trim() -split '\s+')[0]; if ($id -and -not $id.StartsWith('#') -and $have -notcontains $id.ToLower()) { & $code --install-extension $id; if ($LASTEXITCODE -ne 0) { 'could not install ' + $id } } }; exit 0"'''
