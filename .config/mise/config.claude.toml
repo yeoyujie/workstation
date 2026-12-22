@@ -7,3 +7,6 @@ claude = "latest"
 [env]
 # mise owns Claude Code's version (`mise up`); stop its self-updater from fighting it.
 DISABLE_AUTOUPDATER = "1"
+# DISABLE_AUTOUPDATER also stops plugin auto-update; keep plugins updating from marketplaces that
+# have it turned on.
+FORCE_AUTOUPDATE_PLUGINS = "1"
