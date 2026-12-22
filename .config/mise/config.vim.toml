@@ -1,0 +1,8 @@
+# Apps | Vim, from the system package manager on Linux/WSL and WinGet on Windows (macOS ships it; not measured) |
+
+[bootstrap.packages]
+vim = { os = ["linux", "windows"], names = { winget = "vim.vim" } }
+
+# winget does not add Vim to PATH; ignored on Linux
+[env]
+_.path = "~/AppData/Local/Programs/Vim"
