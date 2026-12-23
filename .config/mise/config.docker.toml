@@ -1,35 +1,24 @@
-# Apps | Docker: Desktop on macOS and Windows (also when ticked in WSL), Engine on Linux (not measured) |
+# Apps | Docker Desktop on macOS and Windows, Docker Engine on Linux/WSL (not measured) |
 # Module: tick it in the installer, or list "docker" in env in miserc.local.toml.
-# All of them include the docker CLI and Compose. `mise run doctor` checks that Docker is running.
+# Both include the docker CLI and Compose. `mise run doctor` checks that Docker is running.
 
 [bootstrap.packages]
 "brew-cask:docker-desktop" = { os = "macos" }
 "winget:Docker.DockerDesktop" = { os = "windows" }
 
-# mise sees WSL as plain Linux, so the hook tells them apart. WSL gets Docker Desktop on Windows,
-# because a second engine inside the distro would clash with it. Other Linux gets Docker Engine from
-# Docker's own script, which adds Docker's apt or dnf repository, so later updates come from there.
-# An existing docker command is left alone.
+# Docker's own script adds Docker's apt or dnf repository, so later updates come from there.
+# An existing docker is left alone. On WSL that includes Docker Desktop's: its /usr/bin/docker is
+# a link that breaks while Desktop is closed, so check for the link too.
 [bootstrap.hooks.post-packages]
-description = "Install Docker Engine on Linux, or Docker Desktop on Windows from WSL"
+description = "Install Docker Engine on Linux/WSL"
 run = '''
 [ "$(uname)" = Linux ] || exit 0
-command -v docker >/dev/null 2>&1 && exit 0
-if grep -qi microsoft /proc/version 2>/dev/null; then
-  command -v winget.exe >/dev/null 2>&1 || { echo "skip Docker Desktop: winget.exe isn't reachable from WSL; install Docker Desktop on Windows"; exit 0; }
-  cd /mnt/c 2>/dev/null || true
-  winget.exe list --exact --id Docker.DockerDesktop --accept-source-agreements >/dev/null 2>&1 ||
-    winget.exe install --exact --id Docker.DockerDesktop --silent --accept-package-agreements --accept-source-agreements ||
-    { echo "could not install Docker Desktop on Windows"; exit 0; }
-  echo "Docker Desktop is on Windows: start it, then turn on this distro under Settings > Resources > WSL integration"
-  exit 0
-fi
+if command -v docker >/dev/null 2>&1 || [ -L /usr/bin/docker ]; then exit 0; fi
 script=$(mktemp)
 if curl -fsSL https://get.docker.com -o "$script" && sh "$script"; then
   user=$(id -un)
-  if [ "$user" != root ]; then
-    sudo usermod -aG docker "$user" && echo "Docker Engine is installed: log out and back in to use docker without sudo"
-  fi
+  [ "$user" = root ] || sudo usermod -aG docker "$user"
+  echo "Docker Engine is installed: log out and back in (WSL: run 'wsl --shutdown' in PowerShell) to use docker without sudo"
 else
   echo "could not install Docker Engine; see https://docs.docker.com/engine/install/"
 fi

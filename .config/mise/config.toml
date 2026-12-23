@@ -31,14 +31,14 @@ run = """
 #!/bin/sh
 status=0
 if ! command -v docker >/dev/null 2>&1; then
-  echo "skip docker: not installed (tick the docker module, or on WSL turn on Docker Desktop's WSL integration)"
+  echo "skip docker: not installed (tick the docker module)"
 elif docker info >/dev/null 2>&1; then
   echo "ok   docker: running"
 else
-  if [ "$(uname)" = Linux ] && ! grep -qi microsoft /proc/version 2>/dev/null; then
-    echo "FAIL docker: not reachable. Log out and back in after installing it, or run 'sudo systemctl start docker'."
+  if [ "$(uname)" = Linux ]; then
+    echo "FAIL docker: not reachable. Log out and back in after installing it, or run 'sudo systemctl start docker'. If you use Docker Desktop, start it."
   else
-    echo "FAIL docker: not reachable. Start Docker Desktop (on WSL, enable this distro under Settings > Resources > WSL integration)."
+    echo "FAIL docker: not reachable. Start Docker Desktop."
   fi
   status=1
 fi
