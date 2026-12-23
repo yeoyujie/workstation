@@ -1,27 +1,26 @@
-# Apps | Docker Desktop on macOS and Windows, Docker Engine on Linux/WSL (not measured) |
+# Apps | Docker Desktop on macOS/Windows, Engine on Ubuntu/WSL (WSL: untick if you use Docker Desktop) |
 # Module: tick it in the installer, or list "docker" in env in miserc.local.toml.
 # Both include the docker CLI and Compose. `mise run doctor` checks that Docker is running.
+# Ubuntu only: Docker has a separate repository for Debian, and mise can't pick one by distro.
+# Untick it where Docker is already installed; the README says why.
 
 [bootstrap.packages]
 "brew-cask:docker-desktop" = { os = "macos" }
 "winget:Docker.DockerDesktop" = { os = "windows" }
+"apt:docker-ce" = "latest"
+"apt:docker-ce-cli" = "latest"
+"apt:containerd.io" = "latest"
+"apt:docker-buildx-plugin" = "latest"
+"apt:docker-compose-plugin" = "latest"
 
-# Docker's own script adds Docker's apt or dnf repository, so later updates come from there.
-# An existing docker is left alone. On WSL that includes Docker Desktop's: its /usr/bin/docker is
-# a link that breaks while Desktop is closed, so check for the link too.
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/ubuntu"
+components = "stable"
+key = "https://download.docker.com/linux/ubuntu/gpg"
+fingerprint = "9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"
+
+# Skips when you are in the group already, or when there is no docker group (macOS, other distros).
 [bootstrap.hooks.post-packages]
-description = "Install Docker Engine on Linux/WSL"
-run = '''
-[ "$(uname)" = Linux ] || exit 0
-if command -v docker >/dev/null 2>&1 || [ -L /usr/bin/docker ]; then exit 0; fi
-script=$(mktemp)
-if curl -fsSL https://get.docker.com -o "$script" && sh "$script"; then
-  user=$(id -un)
-  [ "$user" = root ] || sudo usermod -aG docker "$user"
-  echo "Docker Engine is installed: log out and back in (WSL: run 'wsl --shutdown' in PowerShell) to use docker without sudo"
-else
-  echo "could not install Docker Engine; see https://docs.docker.com/engine/install/"
-fi
-rm -f "$script"
-'''
+description = "Let this user run docker without sudo (Linux)"
+run = '''id -nG "$(id -un)" | grep -qw docker || ! getent group docker >/dev/null 2>&1 || sudo usermod -aG docker "$(id -un)"'''
 run_windows = "exit /b 0"
