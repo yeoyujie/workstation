@@ -35,7 +35,11 @@ if ! command -v docker >/dev/null 2>&1; then
 elif docker info >/dev/null 2>&1; then
   echo "ok   docker: running"
 else
-  echo "FAIL docker: not reachable. Start Docker Desktop (on WSL, enable this distro under Settings > Resources > WSL integration)."
+  if [ "$(uname)" = Linux ] && ! grep -qi microsoft /proc/version 2>/dev/null; then
+    echo "FAIL docker: not reachable. Log out and back in after installing it, or run 'sudo systemctl start docker'."
+  else
+    echo "FAIL docker: not reachable. Start Docker Desktop (on WSL, enable this distro under Settings > Resources > WSL integration)."
+  fi
   status=1
 fi
 if ! command -v gh >/dev/null 2>&1; then
