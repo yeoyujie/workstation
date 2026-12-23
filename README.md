@@ -27,6 +27,11 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [cf](https://www.npmjs.com/package/cf) | Cloudflare CLI (`npm:cf`, plus the Node.js it runs on; plain `cf` in mise is Cloud Foundry). Projects still on Wrangler pin their own `wrangler`; run it with `pnpm exec wrangler` | 233 MB | yes |
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | Cloudflare Tunnel | 39 MB | yes |
 | [gcloud](https://cloud.google.com/sdk/docs) | Google Cloud SDK (`gcloud`, `gsutil`, `bq`) | 522 MB | |
+| **Databases** | | | |
+| [mongosh](https://www.mongodb.com/docs/mongodb-shell/) | MongoDB Shell | 286 MB | |
+| [mysql](https://dev.mysql.com/doc/refman/en/mysql.html) | MySQL client (`mysql`, `mysqldump`) from conda-forge, without the server (plain `mysql` in mise is the 2 GB server) | 256 MB | |
+| [postgres](https://www.postgresql.org/docs/current/app-psql.html) | PostgreSQL client tools (`psql`, `pg_dump`, `pg_restore`) from conda-forge. The package includes the server too; run databases in Docker | 155 MB | |
+| [sqlite](https://sqlite.org/cli.html) | SQLite shell (`sqlite3`) from conda-forge | 21 MB | |
 | **Editor settings** | | | |
 | [vim-config](#editor-settings) | Links `~/.vimrc` to this repo | <1 MB | |
 | [vscode-config](#editor-settings) | Links VS Code's `settings.json` to this repo (macOS and Windows) and installs its extensions (macOS, Windows, and inside WSL) | <1 MB | |
@@ -45,7 +50,7 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [pnpm](https://pnpm.io) | Node package manager | 66 MB | yes |
 | [uv](https://docs.astral.sh/uv/) | Python packages and versions | 39 MB | yes |
 
-Sizes are measured installs on Linux x64. The defaults come to about 1.6 GB; everything is about 4 GB. The checklist shows the same sizes and a running total.
+Sizes are measured installs on Linux x64. The defaults come to about 1.6 GB; everything is about 4.7 GB. The checklist shows the same sizes and a running total.
 
 ## New machine
 
