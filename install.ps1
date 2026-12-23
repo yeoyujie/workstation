@@ -64,6 +64,8 @@ foreach ($f in Get-ChildItem $repoConfig -Filter 'config.*.toml' | Where-Object 
     $parts = @(((Get-Content $f.FullName -TotalCount 1) -replace '^#\s*', '') -split '\|' | ForEach-Object { $_.Trim() })
     $items += [pscustomobject]@{ Name = ($f.Name -replace '^config\.', '' -replace '\.toml$', ''); Section = $parts[0]; Desc = $parts[1]; Size = $parts[2]; Ticked = $false }
 }
+# The name column fits the longest module name, so every row lines up.
+$nameWidth = [Math]::Max(4, ($items | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum)
 
 # Display order: sections alphabetically. The cursor moves through $order.
 $rows = @()
@@ -114,14 +116,14 @@ function Pick {
     }
     function Draw {
         Line 'Pick tools (d resets to the defaults)'
-        Line ('        {0,-12} {1,7}  {2}' -f 'Tool', 'Size', 'What') 'dim'
+        Line (('        {0} {1,7}  {2}' -f 'Tool'.PadRight($nameWidth), 'Size', 'What')) 'dim'
         foreach ($row in $rows) {
             if ($row -is [string]) { Line $row 'heading'; continue }
             $isCur = [object]::ReferenceEquals($row, $order[$cur])
             $mark = if ($row.Ticked) { '[x]' } else { '[ ]' }
             $prefix = if ($isCur) { '  > ' } else { '    ' }
             $style = if ($isCur) { 'cursor' } else { $null }
-            Line ('{0}{1} {2,-12} {3,7}  {4}' -f $prefix, $mark, $row.Name, $row.Size, $row.Desc) $style
+            Line ('{0}{1} {2} {3,7}  {4}' -f $prefix, $mark, $row.Name.PadRight($nameWidth), $row.Size, $row.Desc) $style
         }
         Line (SelectedSummary)
         Line 'up/down move  space toggle  a all/none  d defaults  enter install  q quit'

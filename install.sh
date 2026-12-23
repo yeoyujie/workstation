@@ -63,6 +63,9 @@ for f in "$TMP/repo/.config/mise"/config.*.toml; do
   IFS='|' read -r msection mdesc msize <<<"$(sed -n '1s/^# *//p' "$f")"
   names+=("$name"); sections+=("$(trim "$msection")"); descs+=("$(trim "$mdesc")"); sizes+=("$(trim "$msize")")
 done
+# The name column fits the longest module name, so every row lines up.
+namew=4
+for n in "${names[@]}"; do [ "${#n}" -gt "$namew" ] && namew=${#n}; done
 
 # Display order: sections alphabetically. The cursor moves through `order`.
 rows=() order=()
@@ -124,7 +127,7 @@ pick() {
   draw() {
     [ "${1:-}" = redraw ] && printf '\033[%dA' "$lines" >&3
     printf '\033[2K\033[1mPick tools\033[0m (d resets to the defaults)\n' >&3
-    printf '\033[2K\033[2m        %-12s %7s  %s\033[0m\n' "Tool" "Size" "What" >&3
+    printf '\033[2K\033[2m        %-*s %7s  %s\033[0m\n' "$namew" "Tool" "Size" "What" >&3
     for row in "${rows[@]}"; do
       if [ "${row:0:2}" = h: ]; then
         printf '\033[2K\033[1;36m%s\033[0m\n' "${row:2}" >&3
@@ -132,7 +135,7 @@ pick() {
       fi
       i="${row:2}"
       if [ "${ticked[$i]}" = 1 ]; then mark='[x]'; else mark='[ ]'; fi
-      line=$(printf '%s %-12s %7s  %s' "$mark" "${names[$i]}" "${sizes[$i]}" "${descs[$i]}")
+      line=$(printf '%s %-*s %7s  %s' "$mark" "$namew" "${names[$i]}" "${sizes[$i]}" "${descs[$i]}")
       line="${line:0:$((cols - 5))}"
       if [ "$i" = "${order[$cur]}" ]; then
         printf '\033[2K\033[7m  > %s\033[0m\n' "$line" >&3
