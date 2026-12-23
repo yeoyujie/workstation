@@ -1,17 +1,15 @@
-# Apps | Docker Desktop on macOS/Windows, Engine on Ubuntu/WSL (WSL: untick if you use Docker Desktop) |
-# Module: tick it in the installer, or list "docker" in env in miserc.local.toml.
-# Both include the docker CLI and Compose. `mise run doctor` checks that Docker is running.
+# Apps | Docker Engine with the docker CLI and Compose, for Ubuntu (not measured) | | linux
+# Module: tick it in the installer, or list "docker-engine" in env in miserc.local.toml.
+# `mise run doctor` checks that Docker is running.
 # Ubuntu only: Docker has a separate repository for Debian, and mise can't pick one by distro.
-# Untick it where Docker is already installed; the README says why.
+# Untick it where Docker is already installed, Docker Desktop in WSL included; the README says why.
 
 [bootstrap.packages]
-"brew-cask:docker-desktop" = { os = "macos" }
-"winget:Docker.DockerDesktop" = { os = "windows" }
-"apt:docker-ce" = "latest"
-"apt:docker-ce-cli" = "latest"
-"apt:containerd.io" = "latest"
-"apt:docker-buildx-plugin" = "latest"
-"apt:docker-compose-plugin" = "latest"
+"apt:docker-ce" = { os = "linux" }
+"apt:docker-ce-cli" = { os = "linux" }
+"apt:containerd.io" = { os = "linux" }
+"apt:docker-buildx-plugin" = { os = "linux" }
+"apt:docker-compose-plugin" = { os = "linux" }
 
 [bootstrap.apt.sources.docker]
 uris = "https://download.docker.com/linux/ubuntu"
