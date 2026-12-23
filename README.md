@@ -17,7 +17,7 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
-| [docker](#docker) | Docker Desktop with the `docker` CLI and Compose: macOS (Homebrew cask) and Windows (WinGet) only | | yes |
+| [docker](#docker) | Docker with the `docker` CLI and Compose: Docker Desktop on macOS (Homebrew cask) and Windows (WinGet, also when ticked in WSL), Docker Engine on Linux | | yes |
 | [powertoys](https://learn.microsoft.com/windows/powertoys/) | Microsoft PowerToys: Windows (WinGet) only. Ticked in WSL, it installs PowerToys on Windows through Windows' WinGet | | |
 | [vim](https://www.vim.org) | Vim, from the system package manager on Linux/WSL (macOS ships it). Its settings are the `vim-config` module | | |
 | [vscode](https://code.visualstudio.com) | VS Code: macOS (Homebrew cask) and Windows (WinGet). Ticked in WSL, it installs VS Code on Windows through Windows' WinGet. Its settings are the `vscode-config` module | | |
@@ -99,7 +99,7 @@ The installer:
 5. If a ticked [editor module](#editor-settings) would replace a file you already have (say your own `~/.vimrc`), moves that file aside to `<file>.bak.<time>`
 6. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
-   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows)
+   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows), then runs their install hooks (Docker Engine on Linux)
    - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
    - links the files of the ticked [editor modules](#editor-settings)
    - installs the tools of the modules you ticked
@@ -119,7 +119,7 @@ AI coding agents
   > [x] claude        303 MB  Claude Code
     [x] codex         484 MB  OpenAI Codex CLI
 Apps
-    [x] docker                Docker Desktop with the docker CLI and Compose (macOS and Windows; not measured)
+    [x] docker                Docker: Desktop on macOS and Windows (also when ticked in WSL), Engine on Linux (not measured)
 Cloud CLIs
     [ ] aws-cli       293 MB  AWS CLI
     [ ] azure-cli     389 MB  Azure CLI, installed from PyPI with uv
@@ -208,7 +208,15 @@ The `vscode-config` module also installs the extensions listed in [`dotfiles/vsc
 
 ## Docker
 
-The `docker` module installs Docker Desktop on macOS and Windows, which includes the `docker` CLI and Compose. On Linux/WSL the module does nothing, on purpose:
+The `docker` module picks the right Docker for each machine. All of them include the `docker` CLI and Compose:
 
-- **WSL:** use Docker Desktop on Windows and turn on this distro under *Settings > Resources > WSL integration*. A second engine inside the distro would clash with it.
-- **Native Linux:** install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).
+| Machine | Installs |
+|---|---|
+| macOS | Docker Desktop, through Homebrew |
+| Windows | Docker Desktop, through WinGet |
+| WSL | Docker Desktop on Windows, through Windows' own WinGet |
+| Linux | Docker Engine, through [Docker's install script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script) |
+
+- **An existing `docker` command is left alone** on Linux and WSL, so a re-run changes nothing.
+- **WSL:** start Docker Desktop, then turn on this distro under *Settings > Resources > WSL integration*. The module doesn't put an engine inside the distro, because it would clash with Docker Desktop.
+- **Linux:** needs `sudo` and a distro the script supports, such as Ubuntu, Debian or Fedora; on others it prints a link to the manual steps. Docker updates then come with your system updates (`apt` or `dnf`). The module adds you to the `docker` group so `docker` works without `sudo`, after you log out and back in. That group gives [root-level access](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) to the machine.
