@@ -1,0 +1,5 @@
+# Databases | MongoDB Shell (mongosh) | 286 MB
+# Module: tick it in the installer, or list "mongosh" in env in miserc.local.toml.
+
+[tools]
+mongosh = "latest"
