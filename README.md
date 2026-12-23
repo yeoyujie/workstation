@@ -18,7 +18,7 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
 | [docker-desktop](#docker) | Docker Desktop with the `docker` CLI and Compose, through Homebrew or WinGet. macOS and Windows only | | yes |
-| [docker-engine](#docker) | Docker Engine with the `docker` CLI and Compose, from Docker's apt repository. Ubuntu only, including in WSL | | yes |
+| [docker-engine](#docker) | Docker Engine with the `docker` CLI and Compose, through Docker's official script. Linux only, including WSL | | yes |
 | [powertoys](https://learn.microsoft.com/windows/powertoys/) | Microsoft PowerToys: Windows (WinGet) only. Ticked in WSL, it installs PowerToys on Windows through Windows' WinGet | | |
 | [vim](https://www.vim.org) | Vim, from the system package manager on Linux/WSL (macOS ships it). Its settings are the `vim-config` module | | |
 | [vscode](https://code.visualstudio.com) | VS Code: macOS (Homebrew cask) and Windows (WinGet). Ticked in WSL, it installs VS Code on Windows through Windows' WinGet. Its settings are the `vscode-config` module | | |
@@ -100,7 +100,7 @@ The installer:
 5. If a ticked [editor module](#editor-settings) would replace a file you already have (say your own `~/.vimrc`), moves that file aside to `<file>.bak.<time>`
 6. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
-   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows, Docker Engine on Ubuntu/WSL)
+   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows), then runs their install hooks (Docker Engine on Linux)
    - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
    - links the files of the ticked [editor modules](#editor-settings)
    - installs the tools of the modules you ticked
@@ -215,14 +215,13 @@ There are two modules, and the checklist shows only the one for your system:
 |---|---|---|
 | macOS | `docker-desktop` | Docker Desktop, through Homebrew |
 | Windows | `docker-desktop` | Docker Desktop, through WinGet |
-| Ubuntu, including in WSL | `docker-engine` | Docker Engine, from Docker's apt repository |
+| Linux, including WSL | `docker-engine` | Docker Engine, through [Docker's official script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script) |
 
-On Ubuntu, Docker updates come with `sudo apt upgrade`. The module adds you to the `docker` group so `docker` works without `sudo` after you log out and back in (in WSL, run `wsl --shutdown` in PowerShell). That group gives [root-level access](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) to the machine. In WSL, Docker Engine needs systemd to start by itself; new Ubuntu distros turn it on by default.
+On Linux:
 
-**Untick `docker-engine` on these machines:**
-
-- **WSL with Docker Desktop.** The module would replace Docker Desktop's `docker` command. Docker says to [use only one of them](https://docs.docker.com/desktop/features/wsl/#turn-on-docker-desktop-wsl-2) in a distro.
-- **Ubuntu where you already installed Docker from docker.com.** apt stops with `Conflicting values set for option Signed-By`, because Docker's repository is then listed twice. To fix it, keep one: delete `/etc/apt/sources.list.d/mise-docker.sources` and untick `docker-engine`, or delete your older `docker.list` or `docker.sources` there and run the installer again.
-- **Debian.** The install fails, because the module uses Docker's Ubuntu repository. Follow [Docker's Debian steps](https://docs.docker.com/engine/install/debian/) instead. If you ticked it by mistake, delete `/etc/apt/sources.list.d/mise-docker.sources`.
-
-Distros without apt, such as Fedora, skip it. Docker Desktop also runs on Linux, but it isn't in any apt repository, so [download it from Docker](https://docs.docker.com/desktop/setup/install/linux/) if you want it.
+- **Distros:** the script supports Ubuntu, Debian, Fedora and [a few others](https://docs.docker.com/engine/install/). Elsewhere, such as on Arch, the module prints a link to the manual steps.
+- **Already have Docker?** The module leaves it alone. In WSL that includes Docker Desktop, once this distro is turned on under *Settings > Resources > WSL integration*. If you plan to use Docker Desktop in WSL, set it up before running the installer or untick `docker-engine`: Docker says to [use only one of them](https://docs.docker.com/desktop/features/wsl/#turn-on-docker-desktop-wsl-2) in a distro.
+- **In WSL,** the script recommends Docker Desktop and waits 20 seconds; let it carry on. Docker Engine needs systemd to start by itself, which new Ubuntu distros turn on by default.
+- **No `sudo`:** the module adds you to the `docker` group. Log out and back in (in WSL, run `wsl --shutdown` in PowerShell) for it to work. The group gives [root-level access](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) to the machine.
+- **Updates** come with your system's, such as `sudo apt upgrade`.
+- **Docker Desktop** also runs on Linux, but it isn't in Docker's apt or dnf repositories, so [download it from Docker](https://docs.docker.com/desktop/setup/install/linux/) if you want it.
