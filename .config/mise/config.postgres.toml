@@ -1,0 +1,6 @@
+# Databases | PostgreSQL client tools (psql, pg_dump, pg_restore) from conda-forge | 155 MB
+# Module: tick it in the installer, or list "postgres" in env in miserc.local.toml.
+# The conda package also carries the server; run databases themselves in Docker.
+
+[tools]
+postgres = "latest"

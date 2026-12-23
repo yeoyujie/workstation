@@ -1,0 +1,5 @@
+# Databases | SQLite shell (sqlite3) from conda-forge | 21 MB
+# Module: tick it in the installer, or list "sqlite" in env in miserc.local.toml.
+
+[tools]
+sqlite = "latest"
