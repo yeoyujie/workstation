@@ -50,9 +50,10 @@ ticked:
 EOF
 }
 
-# --- What can be installed: config.<name>.toml, line 1 "# Section | description | size".
-#     Display only: these comments never decide what gets installed.
+# --- What can be installed: config.<name>.toml, line 1 "# Section | description | size | systems".
+#     Systems (macos, linux, windows; WSL is linux) hides the module elsewhere; without it, it shows everywhere.
 names=() sections=() descs=() sizes=()
+if [ "$(uname)" = Darwin ]; then system=macos; else system=linux; fi
 trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
 
 for f in "$TMP/repo/.config/mise"/config.*.toml; do
@@ -60,7 +61,8 @@ for f in "$TMP/repo/.config/mise"/config.*.toml; do
   name="${f##*/config.}"
   name="${name%.toml}"
   [[ "$name" == *local* ]] && continue
-  IFS='|' read -r msection mdesc msize <<<"$(sed -n '1s/^# *//p' "$f")"
+  IFS='|' read -r msection mdesc msize msystems <<<"$(sed -n '1s/^# *//p' "$f")"
+  [ -z "${msystems:-}" ] || [[ " $msystems " == *" $system "* ]] || continue
   names+=("$name"); sections+=("$(trim "$msection")"); descs+=("$(trim "$mdesc")"); sizes+=("$(trim "$msize")")
 done
 
