@@ -1,0 +1,5 @@
+# Databases | MySQL client (mysql, mysqldump) from conda-forge, without the server | 256 MB
+# Module: tick it in the installer, or list "mysql" in env in miserc.local.toml.
+
+[tools]
+"conda:mysql-client" = "latest"   # plain `mysql` in mise is the full 2 GB server
