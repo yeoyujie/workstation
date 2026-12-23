@@ -17,7 +17,8 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
-| [docker](#docker) | Docker with the `docker` CLI and Compose: Docker Desktop on macOS (Homebrew cask) and Windows (WinGet), Docker Engine on Ubuntu/WSL. [Untick it](#docker) in WSL if you use Docker Desktop | | yes |
+| [docker-desktop](#docker) | Docker Desktop with the `docker` CLI and Compose, through Homebrew or WinGet. macOS and Windows only | | yes |
+| [docker-engine](#docker) | Docker Engine with the `docker` CLI and Compose, from Docker's apt repository. Ubuntu only, including in WSL | | yes |
 | [powertoys](https://learn.microsoft.com/windows/powertoys/) | Microsoft PowerToys: Windows (WinGet) only. Ticked in WSL, it installs PowerToys on Windows through Windows' WinGet | | |
 | [vim](https://www.vim.org) | Vim, from the system package manager on Linux/WSL (macOS ships it). Its settings are the `vim-config` module | | |
 | [vscode](https://code.visualstudio.com) | VS Code: macOS (Homebrew cask) and Windows (WinGet). Ticked in WSL, it installs VS Code on Windows through Windows' WinGet. Its settings are the `vscode-config` module | | |
@@ -119,7 +120,7 @@ AI coding agents
   > [x] claude        303 MB  Claude Code
     [x] codex         484 MB  OpenAI Codex CLI
 Apps
-    [x] docker                Docker Desktop on macOS/Windows, Engine on Ubuntu/WSL (WSL: untick if you use Docker Desktop)
+    [x] docker-desktop        Docker Desktop with the docker CLI and Compose (not measured)
 Cloud CLIs
     [ ] aws-cli       293 MB  AWS CLI
     [ ] azure-cli     389 MB  Azure CLI, installed from PyPI with uv
@@ -149,7 +150,7 @@ The choice is stored the way mise selects modules, as `env = [...]`:
 
 mise reads these files on every run, so `mise install` and `mise bootstrap --update` use the same modules. To change a machine's modules, re-run the install line, or edit `miserc.local.toml` by hand. Unticking a module stops managing its tools but leaves them on disk; `mise prune` removes them.
 
-To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
+To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. For a tool that only some systems can use, add them as a fourth field, such as `| macos windows` or `| linux` (WSL counts as Linux), and the checklist hides it on the others. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
 
 ## Day to day
 
@@ -208,20 +209,20 @@ The `vscode-config` module also installs the extensions listed in [`dotfiles/vsc
 
 ## Docker
 
-The `docker` module picks the right Docker for each machine. Both include the `docker` CLI and Compose:
+There are two modules, and the checklist shows only the one for your system:
 
-| Machine | Installs |
-|---|---|
-| macOS | Docker Desktop, through Homebrew |
-| Windows | Docker Desktop, through WinGet |
-| Ubuntu, including in WSL | Docker Engine, from Docker's apt repository |
+| System | Module | Installs |
+|---|---|---|
+| macOS | `docker-desktop` | Docker Desktop, through Homebrew |
+| Windows | `docker-desktop` | Docker Desktop, through WinGet |
+| Ubuntu, including in WSL | `docker-engine` | Docker Engine, from Docker's apt repository |
 
 On Ubuntu, Docker updates come with `sudo apt upgrade`. The module adds you to the `docker` group so `docker` works without `sudo` after you log out and back in (in WSL, run `wsl --shutdown` in PowerShell). That group gives [root-level access](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) to the machine. In WSL, Docker Engine needs systemd to start by itself; new Ubuntu distros turn it on by default.
 
-**Untick `docker` on these machines:**
+**Untick `docker-engine` on these machines:**
 
 - **WSL with Docker Desktop.** The module would replace Docker Desktop's `docker` command. Docker says to [use only one of them](https://docs.docker.com/desktop/features/wsl/#turn-on-docker-desktop-wsl-2) in a distro.
-- **Ubuntu where you already installed Docker from docker.com.** apt stops with `Conflicting values set for option Signed-By`, because Docker's repository is then listed twice. To fix it, keep one: delete `/etc/apt/sources.list.d/mise-docker.sources` and untick `docker`, or delete your older `docker.list` or `docker.sources` there and run the installer again.
+- **Ubuntu where you already installed Docker from docker.com.** apt stops with `Conflicting values set for option Signed-By`, because Docker's repository is then listed twice. To fix it, keep one: delete `/etc/apt/sources.list.d/mise-docker.sources` and untick `docker-engine`, or delete your older `docker.list` or `docker.sources` there and run the installer again.
 - **Debian.** The install fails, because the module uses Docker's Ubuntu repository. Follow [Docker's Debian steps](https://docs.docker.com/engine/install/debian/) instead. If you ticked it by mistake, delete `/etc/apt/sources.list.d/mise-docker.sources`.
 
-Distros without apt, such as Fedora, skip it.
+Distros without apt, such as Fedora, skip it. Docker Desktop also runs on Linux, but it isn't in any apt repository, so [download it from Docker](https://docs.docker.com/desktop/setup/install/linux/) if you want it.
