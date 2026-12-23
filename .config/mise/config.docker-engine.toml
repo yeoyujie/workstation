@@ -1,24 +1,12 @@
-# Apps | Docker Engine with the docker CLI and Compose, for Ubuntu (not measured) | | linux
-# Module: tick it in the installer, or list "docker-engine" in env in miserc.local.toml.
-# `mise run doctor` checks that Docker is running.
-# Ubuntu only: Docker has a separate repository for Debian, and mise can't pick one by distro.
-# Untick it where Docker is already installed, Docker Desktop in WSL included; the README says why.
+# Apps | Docker Engine with the docker CLI and Compose (not measured) | | linux
 
-[bootstrap.packages]
-"apt:docker-ce" = { os = "linux" }
-"apt:docker-ce-cli" = { os = "linux" }
-"apt:containerd.io" = { os = "linux" }
-"apt:docker-buildx-plugin" = { os = "linux" }
-"apt:docker-compose-plugin" = { os = "linux" }
-
-[bootstrap.apt.sources.docker]
-uris = "https://download.docker.com/linux/ubuntu"
-components = "stable"
-key = "https://download.docker.com/linux/ubuntu/gpg"
-fingerprint = "9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"
-
-# Skips when you are in the group already, or when there is no docker group (macOS, other distros).
+# Skips if docker is installed. The link is Docker Desktop's in WSL; it breaks while Desktop is closed.
 [bootstrap.hooks.post-packages]
-description = "Let this user run docker without sudo (Linux)"
-run = '''id -nG "$(id -un)" | grep -qw docker || ! getent group docker >/dev/null 2>&1 || sudo usermod -aG docker "$(id -un)"'''
+description = "Install Docker Engine (Linux)"
+run = '''
+[ "$(uname)" = Linux ] || exit 0
+if command -v docker >/dev/null 2>&1 || [ -L /usr/bin/docker ]; then exit 0; fi
+curl -fsSL https://get.docker.com | sh && sudo usermod -aG docker "$(id -un)" ||
+  echo "could not install Docker Engine; see https://docs.docker.com/engine/install/"
+'''
 run_windows = "exit /b 0"

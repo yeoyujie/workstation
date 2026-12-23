@@ -58,7 +58,7 @@ $miserc = Join-Path $tmp 'miserc.local.toml'          # this run's choice, saved
 $saved = if (IsSetUp) { Join-Path $configDir 'miserc.local.toml' } else { $null }
 
 # What can be installed: config.<name>.toml, line 1 "# Section | description | size | systems".
-# Systems (macos, linux, windows) hides the module elsewhere; without it, it shows everywhere.
+# Systems is optional: macos, linux (WSL too), windows. Others don't see the module.
 $items = @()
 foreach ($f in Get-ChildItem $repoConfig -Filter 'config.*.toml' | Where-Object { $_.Name -notlike '*local*' } | Sort-Object Name) {
     $parts = @(((Get-Content $f.FullName -TotalCount 1) -replace '^#\s*', '') -split '\|' | ForEach-Object { $_.Trim() })

@@ -1,6 +1,4 @@
 # Apps | Docker Desktop with the docker CLI and Compose (not measured) | | macos windows
-# Module: tick it in the installer, or list "docker-desktop" in env in miserc.local.toml.
-# `mise run doctor` checks that Docker is running.
 
 [bootstrap.packages]
 "brew-cask:docker-desktop" = { os = "macos" }
