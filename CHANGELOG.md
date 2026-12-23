@@ -19,7 +19,7 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 - A `powertoys` module that installs Microsoft PowerToys on Windows through WinGet, including when ticked inside WSL.
 - `vim-config` and `vscode-config` modules that link `~/.vimrc` and VS Code's `settings.json` to files in this repo, using mise's `[dotfiles]`. The `vscode-config` module also installs the extensions in `dotfiles/vscode/extensions.txt`. The installer moves any existing file in the way aside to `<file>.bak.<time>`.
 - A Databases section with the official command-line clients: `postgres` (`psql`, `pg_dump`), `mysql` (`mysql`, `mysqldump`, client only), `sqlite` (`sqlite3`) and `mongosh`.
-- The `docker` module now also works on Linux and WSL, where it installs Docker Engine unless Docker is already there. `mise run doctor` gives Linux its own advice when Docker is not reachable.
+- The `docker` module now also works on Ubuntu, including in WSL, where it installs Docker Engine from Docker's apt repository. Untick it where Docker is already installed. `mise run doctor` gives Linux its own advice when Docker is not reachable.
 
 ### Fixed
 
