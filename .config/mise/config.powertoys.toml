@@ -1,0 +1,18 @@
+# Apps | PowerToys (Windows; ticked in WSL, installs it on Windows; not measured) |
+# Module: tick it in the installer, or list "powertoys" in env in miserc.local.toml.
+
+[bootstrap.packages]
+"winget:Microsoft.PowerToys" = { os = "windows" }
+
+# mise sees WSL as plain Linux, so the hook spots it and asks Windows' winget instead.
+[bootstrap.hooks.post-packages]
+description = "Install PowerToys on Windows from WSL"
+run = '''
+grep -qi microsoft /proc/version 2>/dev/null || exit 0
+command -v winget.exe >/dev/null 2>&1 || { echo "skip PowerToys: winget.exe isn't reachable from WSL; install PowerToys on Windows"; exit 0; }
+cd /mnt/c 2>/dev/null || true
+winget.exe list --exact --id Microsoft.PowerToys --accept-source-agreements >/dev/null 2>&1 && exit 0
+winget.exe install --exact --id Microsoft.PowerToys --silent --accept-package-agreements --accept-source-agreements ||
+  echo "could not install PowerToys on Windows"
+'''
+run_windows = "exit /b 0"
