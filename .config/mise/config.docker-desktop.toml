@@ -1,0 +1,5 @@
+# Apps | Docker Desktop with the docker CLI and Compose (not measured) | | macos windows
+
+[bootstrap.packages]
+"brew-cask:docker-desktop" = { os = "macos" }
+"winget:Docker.DockerDesktop" = { os = "windows" }

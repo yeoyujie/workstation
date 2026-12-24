@@ -1,0 +1,12 @@
+# Apps | Docker Engine with the docker CLI and Compose (not measured) | | linux
+
+# Skips if docker is installed. The link is Docker Desktop's in WSL; it breaks while Desktop is closed.
+[bootstrap.hooks.post-packages]
+description = "Install Docker Engine (Linux)"
+run = '''
+[ "$(uname)" = Linux ] || exit 0
+if command -v docker >/dev/null 2>&1 || [ -L /usr/bin/docker ]; then exit 0; fi
+curl -fsSL https://get.docker.com | sh && sudo usermod -aG docker "$(id -un)" ||
+  echo "could not install Docker Engine; see https://docs.docker.com/engine/install/"
+'''
+run_windows = "exit /b 0"

@@ -97,11 +97,16 @@ jobs:
           # Install from this commit: mise needs a branch to fast-forward on the re-run.
           git switch -q -C ci-under-test
           if [ "$SET" = all ]; then
-            list=$(for f in .config/mise/config.*.toml; do n=${f##*/config.}; echo "${n%.toml}"; done | grep -v local)
+            system=$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')
+            list=$(for f in .config/mise/config.*.toml; do
+              only=$(head -n 1 "$f" | cut -d '|' -f 4)
+              [ -z "$only" ] || [[ " $only " == *" $system "* ]] || continue
+              n=${f##*/config.}; echo "${n%.toml}"
+            done | grep -v local)
           else
             list=$(sed -n 's/^env *= *//p' .config/mise/miserc.toml | tr -d '[]" ' | tr ',' '\n')
           fi
-          modules=$(printf '%s\n' "$list" | grep -vx docker | paste -sd, -)
+          modules=$(printf '%s\n' "$list" | grep -v '^docker-' | paste -sd, -)
           echo "Testing ($SET): $modules"
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
 
@@ -122,6 +127,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         # A login shell, as a user's new terminal: tools must be on PATH from the startup files alone.
         run: bash -lic 'mise ls && mise run doctor'
+      - name: The docker-engine module does nothing on macOS
+        if: runner.os == 'macOS'
+        working-directory: ${{ runner.temp }}
+        run: ~/.local/bin/mise -E docker-engine bootstrap --only packages --yes
 
       - name: Install (Windows)
         if: runner.os == 'Windows'
@@ -146,6 +155,10 @@ jobs:
           Start-Service docker -ErrorAction SilentlyContinue
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           pwsh -Command 'mise ls; if (-not $?) { exit 1 }; mise run doctor; exit $LASTEXITCODE'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host '--- the docker-engine module does nothing on Windows'
+          mise -E docker-engine bootstrap --only packages --yes
+          exit $LASTEXITCODE
 
   update:
     # Re-running the one-liner updates mise first. Start from an older mise to prove it. On Linux,

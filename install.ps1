@@ -57,11 +57,12 @@ $miserc = Join-Path $tmp 'miserc.local.toml'          # this run's choice, saved
 # This machine's own choice (`env`) from an earlier run, ignored by git.
 $saved = if (IsSetUp) { Join-Path $configDir 'miserc.local.toml' } else { $null }
 
-# What can be installed: config.<name>.toml, line 1 "# Section | description | size".
-# Display only: these comments never decide what gets installed.
+# What can be installed: config.<name>.toml, line 1 "# Section | description | size | systems".
+# Systems is optional: macos, linux (WSL too), windows. Others don't see the module.
 $items = @()
 foreach ($f in Get-ChildItem $repoConfig -Filter 'config.*.toml' | Where-Object { $_.Name -notlike '*local*' } | Sort-Object Name) {
     $parts = @(((Get-Content $f.FullName -TotalCount 1) -replace '^#\s*', '') -split '\|' | ForEach-Object { $_.Trim() })
+    if ($parts.Count -gt 3 -and ($parts[3] -split '\s+') -notcontains 'windows') { continue }
     $items += [pscustomobject]@{ Name = ($f.Name -replace '^config\.', '' -replace '\.toml$', ''); Section = $parts[0]; Desc = $parts[1]; Size = $parts[2]; Ticked = $false }
 }
 # The name column fits the longest module name, so every row lines up.

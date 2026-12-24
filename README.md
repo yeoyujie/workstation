@@ -17,7 +17,8 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
-| [docker](#docker) | Docker Desktop with the `docker` CLI and Compose: macOS (Homebrew cask) and Windows (WinGet) only | | yes |
+| [docker-desktop](#docker) | Docker Desktop with the `docker` CLI and Compose, through Homebrew or WinGet. macOS and Windows only | | yes |
+| [docker-engine](#docker) | Docker Engine with the `docker` CLI and Compose, through Docker's official script. Linux only, including WSL | | yes |
 | [powertoys](https://learn.microsoft.com/windows/powertoys/) | Microsoft PowerToys: Windows (WinGet) only. Ticked in WSL, it installs PowerToys on Windows through Windows' WinGet | | |
 | [vim](https://www.vim.org) | Vim, from the system package manager on Linux/WSL and WinGet on Windows (macOS ships it). Its settings are the `vim-config` module | | |
 | [vscode](https://code.visualstudio.com) | VS Code: macOS (Homebrew cask) and Windows (WinGet). Ticked in WSL, it installs VS Code on Windows through Windows' WinGet. Its settings are the `vscode-config` module | | |
@@ -99,7 +100,7 @@ The installer:
 5. If a ticked [editor module](#editor-settings) would replace a file you already have (say your own `~/.vimrc`), moves that file aside to `<file>.bak.<time>`
 6. Runs `mise bootstrap --from https://github.com/yeoyujie/workstation.git --config-dir .config/mise`, which:
    - keeps its own checkout of this repo in `~/.local/share/mise/bootstrap-repo` (Windows: mise's data folder) and links `~/.config/mise` to its `.config/mise`, so it becomes the global config
-   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows)
+   - installs `[bootstrap.packages]` of the ticked modules (Docker Desktop on macOS and Windows), then runs their install hooks (Docker Engine on Linux)
    - applies the `[dotfiles]` line edits and `[bootstrap.mise_shell_activate]`: puts `~/.local/bin` on `PATH`, makes `~/.bash_profile` load `~/.profile` (Ubuntu/Debian login shells skip `~/.profile` once a `~/.bash_profile` exists), and adds mise activation to the bash and zsh startup files. mise asks before editing them.
    - links the files of the ticked [editor modules](#editor-settings)
    - installs the tools of the modules you ticked
@@ -119,7 +120,7 @@ AI coding agents
   > [x] claude        303 MB  Claude Code
     [x] codex         484 MB  OpenAI Codex CLI
 Apps
-    [x] docker                Docker Desktop with the docker CLI and Compose (macOS and Windows; not measured)
+    [x] docker-desktop        Docker Desktop with the docker CLI and Compose (not measured)
 Cloud CLIs
     [ ] aws-cli       293 MB  AWS CLI
     [ ] azure-cli     389 MB  Azure CLI, installed from PyPI with uv
@@ -149,7 +150,7 @@ The choice is stored the way mise selects modules, as `env = [...]`:
 
 mise reads these files on every run, so `mise install` and `mise bootstrap --update` use the same modules. To change a machine's modules, re-run the install line, or edit `miserc.local.toml` by hand. Unticking a module stops managing its tools but leaves them on disk; `mise prune` removes them.
 
-To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
+To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a first line `# Section | description | size`; the checklist lists it automatically. For a tool that only some systems can use, add them as a fourth field, such as `| macos windows` or `| linux` (WSL counts as Linux), and the checklist hides it on the others. Add the name to `miserc.toml` to make it a default. The first-line comment only feeds the checklist's display.
 
 ## Day to day
 
@@ -208,7 +209,19 @@ The `vscode-config` module also installs the extensions listed in [`dotfiles/vsc
 
 ## Docker
 
-The `docker` module installs Docker Desktop on macOS and Windows, which includes the `docker` CLI and Compose. On Linux/WSL the module does nothing, on purpose:
+There are two modules, and the checklist shows only the one for your system:
 
-- **WSL:** use Docker Desktop on Windows and turn on this distro under *Settings > Resources > WSL integration*. A second engine inside the distro would clash with it.
-- **Native Linux:** install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/).
+| System | Module | Installs |
+|---|---|---|
+| macOS | `docker-desktop` | Docker Desktop, through Homebrew |
+| Windows | `docker-desktop` | Docker Desktop, through WinGet |
+| Linux, including WSL | `docker-engine` | Docker Engine, through [Docker's official script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script) |
+
+On Linux:
+
+- **Distros:** the script supports Ubuntu, Debian, Fedora and [a few others](https://docs.docker.com/engine/install/). Elsewhere, such as on Arch, the module prints a link to the manual steps.
+- **Already have Docker?** The module leaves it alone. In WSL that includes Docker Desktop, once this distro is turned on under *Settings > Resources > WSL integration*. If you plan to use Docker Desktop in WSL, set it up before running the installer or untick `docker-engine`: Docker says to [use only one of them](https://docs.docker.com/desktop/features/wsl/#turn-on-docker-desktop-wsl-2) in a distro.
+- **In WSL,** the script recommends Docker Desktop and waits 20 seconds; let it carry on. Docker Engine needs systemd to start by itself, which new Ubuntu distros turn on by default.
+- **No `sudo`:** the module adds you to the `docker` group. Log out and back in (in WSL, run `wsl --shutdown` in PowerShell) for it to work. The group gives [root-level access](https://docs.docker.com/engine/security/#docker-daemon-attack-surface) to the machine.
+- **Updates** come with your system's, such as `sudo apt upgrade`.
+- **Docker Desktop** also runs on Linux, but it isn't in Docker's apt or dnf repositories, so [download it from Docker](https://docs.docker.com/desktop/setup/install/linux/) if you want it.

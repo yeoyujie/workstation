@@ -4,7 +4,7 @@
 # would write them here and install them on every machine.
 #
 # Shared setup every machine gets. Each tool is a mise bootstrap module, config.<name>.toml
-# (line 1: "# Section | description | size", read by the installer's checklist). miserc.toml lists
+# (line 1: "# Section | description | size | systems", read by the installer's checklist). miserc.toml lists
 # the modules a machine gets by default; a machine's own choice goes in miserc.local.toml.
 # Per-machine overrides: ~/.config/mise/config.local.toml (not tracked).
 # OS-only entries: add `os = [...]`, e.g. foo = { version = "latest", os = ["macos"] }
@@ -31,11 +31,15 @@ run = """
 #!/bin/sh
 status=0
 if ! command -v docker >/dev/null 2>&1; then
-  echo "skip docker: not installed (tick the docker module, or on WSL turn on Docker Desktop's WSL integration)"
+  echo "skip docker: not installed (tick docker-desktop on macOS or docker-engine on Linux)"
 elif docker info >/dev/null 2>&1; then
   echo "ok   docker: running"
 else
-  echo "FAIL docker: not reachable. Start Docker Desktop (on WSL, enable this distro under Settings > Resources > WSL integration)."
+  if [ "$(uname)" = Linux ]; then
+    echo "FAIL docker: not reachable. Log out and back in after installing it, or run 'sudo systemctl start docker'. If you use Docker Desktop, start it."
+  else
+    echo "FAIL docker: not reachable. Start Docker Desktop."
+  fi
   status=1
 fi
 if ! command -v gh >/dev/null 2>&1; then
@@ -49,4 +53,4 @@ fi
 exit $status
 """
 # mise runs Windows tasks with cmd.exe, so call PowerShell (5.1 ships with Windows) on one line.
-run_windows = """powershell -NoProfile -Command "$s = 0; if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { 'skip docker: not installed (tick the docker module)' } else { docker info *> $null; if ($LASTEXITCODE -eq 0) { 'ok   docker: running' } else { 'FAIL docker: not reachable. Start Docker Desktop.'; $s = 1 } }; if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { 'skip gh: not installed (tick the gh module)' } else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { 'ok   gh: logged in' } else { 'FAIL gh: run ''gh auth login --web'''; $s = 1 } }; exit $s\""""
+run_windows = """powershell -NoProfile -Command "$s = 0; if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { 'skip docker: not installed (tick the docker-desktop module)' } else { docker info *> $null; if ($LASTEXITCODE -eq 0) { 'ok   docker: running' } else { 'FAIL docker: not reachable. Start Docker Desktop.'; $s = 1 } }; if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { 'skip gh: not installed (tick the gh module)' } else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { 'ok   gh: logged in' } else { 'FAIL gh: run ''gh auth login --web'''; $s = 1 } }; exit $s\""""
