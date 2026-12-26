@@ -1,24 +1,15 @@
-# Global mise config, shared by macOS, Linux/WSL and Windows.
-# install.sh / install.ps1 run `mise bootstrap --config-dir .config/mise`, which links
-# ~/.config/mise to this folder. Add tools as modules rather than with `mise use -g`, which
-# would write them here and install them on every machine.
-#
-# Shared setup every machine gets. Each tool is a mise bootstrap module, config.<name>.toml
-# (line 1: "# Section | description | size | systems", read by the installer's checklist). miserc.toml lists
-# the modules a machine gets by default; a machine's own choice goes in miserc.local.toml.
-# Per-machine overrides: ~/.config/mise/config.local.toml (not tracked).
-# OS-only entries: add `os = [...]`, e.g. foo = { version = "latest", os = ["macos"] }
+# Every machine gets this. Add tools as config.<name>.toml, not with `mise use -g`, which writes here.
+# For one machine only, use config.local.toml.
 
-# Oldest mise that understands `bootstrap --config-dir` and the tables below.
+# Oldest mise with `bootstrap --config-dir`
 min_version = "2026.12.10"
 
-# Shell activation, done by `mise bootstrap` (bash and zsh; install.ps1 handles PowerShell).
+# install.ps1 handles PowerShell
 [bootstrap.mise_shell_activate]
 bash = true
 zsh = true
 
-# The activation blocks call `mise` by name, so put mise.run's ~/.local/bin on PATH first.
-# On Ubuntu/Debian a new ~/.bash_profile stops login shells from reading ~/.profile, so load it.
+# Activation needs mise on PATH. A new ~/.bash_profile hides ~/.profile on Ubuntu, so load it.
 [dotfiles]
 "~/.bash_profile/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
 "~/.bash_profile/profile" = { line = '[ -f "$HOME/.profile" ] && . "$HOME/.profile"', position = "prepend" }
@@ -52,5 +43,5 @@ else
 fi
 exit $status
 """
-# mise runs Windows tasks with cmd.exe, so call PowerShell (5.1 ships with Windows) on one line.
+# mise runs this with cmd.exe, so it must be one line
 run_windows = """powershell -NoProfile -Command "$s = 0; if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { 'skip docker: not installed (tick the docker-desktop module)' } else { docker info *> $null; if ($LASTEXITCODE -eq 0) { 'ok   docker: running' } else { 'FAIL docker: not reachable. Start Docker Desktop.'; $s = 1 } }; if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { 'skip gh: not installed (tick the gh module)' } else { gh auth status *> $null; if ($LASTEXITCODE -eq 0) { 'ok   gh: logged in' } else { 'FAIL gh: run ''gh auth login --web'''; $s = 1 } }; exit $s\""""

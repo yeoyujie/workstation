@@ -1,6 +1,4 @@
-# One ID per line. Extensions already installed are skipped; removing a line doesn't uninstall.
-# "wsl" after an ID also installs it into the WSL side of VS Code, where language tools run when
-# you open a WSL folder (run the vscode module inside WSL for that).
+# "wsl" also installs it inside WSL. Removing a line doesn't uninstall it.
 monokai.theme-monokai-pro-vscode
 esbenp.prettier-vscode wsl
 ms-python.python wsl

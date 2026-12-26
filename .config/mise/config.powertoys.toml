@@ -1,10 +1,9 @@
 # Apps | PowerToys (Windows; ticked in WSL, installs it on Windows; not measured) |
-# Module: tick it in the installer, or list "powertoys" in env in miserc.local.toml.
 
 [bootstrap.packages]
 "winget:Microsoft.PowerToys" = { os = "windows" }
 
-# mise sees WSL as plain Linux, so the hook spots it and asks Windows' winget instead.
+# In WSL, install it on Windows
 [bootstrap.hooks.post-packages]
 description = "Install PowerToys on Windows from WSL"
 run = '''

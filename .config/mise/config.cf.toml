@@ -1,5 +1,4 @@
 # Cloud CLIs | Cloudflare CLI (cf), plus the Node.js it runs on | 233 MB
-# Module: tick it in the installer, or list "cf" in env in miserc.local.toml.
 
 [tools]
 "npm:cf" = "latest"   # plain `cf` in mise is Cloud Foundry

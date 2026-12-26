@@ -1,12 +1,10 @@
 # AI coding agents | Claude Code | 303 MB
-# Module: tick it in the installer, or list "claude" in env in miserc.local.toml.
 
 [tools]
 claude = "latest"
 
 [env]
-# mise owns Claude Code's version (`mise up`); stop its self-updater from fighting it.
+# mise updates Claude Code
 DISABLE_AUTOUPDATER = "1"
-# DISABLE_AUTOUPDATER also stops plugin auto-update; keep plugins updating from marketplaces that
-# have it turned on.
+# The line above also stops plugin updates; keep those on
 FORCE_AUTOUPDATE_PLUGINS = "1"

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Set up this machine from the workstation repo on macOS, Linux or WSL. No clone needed:
-#   curl -fsSL https://workstation.yeoyujie.workers.dev | bash
-# Installs mise, lets you pick tools (mise modules) from a checklist, then `mise bootstrap --from`
-# the repo, which keeps its own checkout, links ~/.config/mise into it and installs packages, shell
-# activation and tools. Safe to re-run; it also picks up new commits (fast-forward only).
+# Set up macOS, Linux or WSL: curl -fsSL https://workstation.yeoyujie.workers.dev | bash
+# Safe to re-run.
 set -euo pipefail
 { # Braces make bash read the whole script before running any of it, so curl | bash can't run half.
 
@@ -15,8 +12,7 @@ info() { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$1" >&2; exit 1; }
 has_tty() { (: </dev/tty) 2>/dev/null; }
 
-# --- The module list comes from a throwaway copy of the repo, before changing anything. mise keeps
-#     its own checkout (CHECKOUT) and links ~/.config/mise into it; a machine is set up when it does.
+# --- Read the module list from a throwaway copy; mise keeps its own checkout
 CHECKOUT="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/bootstrap-repo"
 real_dir() { (cd -P "$1" 2>/dev/null && pwd); }
 is_set_up() { [ -L "$CONFIG_DIR" ] && [ "$(real_dir "$CONFIG_DIR")" = "$(real_dir "$CHECKOUT/.config/mise")" ]; }
@@ -50,8 +46,8 @@ ticked:
 EOF
 }
 
-# --- What can be installed: config.<name>.toml, line 1 "# Section | description | size | systems".
-#     Systems is optional: macos, linux (WSL too), windows. Others don't see the module.
+# --- Modules: config.<name>.toml, line 1 "# Section | description | size | systems"
+#     Systems is optional: macos, linux (WSL too), windows
 names=() sections=() descs=() sizes=()
 if [ "$(uname)" = Darwin ]; then system=macos; else system=linux; fi
 trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
@@ -65,7 +61,6 @@ for f in "$TMP/repo/.config/mise"/config.*.toml; do
   [ -z "${msystems:-}" ] || [[ " $msystems " == *" $system "* ]] || continue
   names+=("$name"); sections+=("$(trim "$msection")"); descs+=("$(trim "$mdesc")"); sizes+=("$(trim "$msize")")
 done
-# The name column fits the longest module name, so every row lines up.
 namew=4
 for n in "${names[@]}"; do [ "${#n}" -gt "$namew" ] && namew=${#n}; done
 
@@ -84,7 +79,7 @@ read_env() {
   sed -n 's/^env *= *//p' "$1" | tr -d '[]" ' | tr ',' '\n' | sed '/^$/d'
 }
 defaults="$(read_env "$DEFAULTS" || true)"
-# This machine's modules: its own env if it set one (even an empty one), else the defaults.
+# An empty env counts as a choice
 current="$(read_env "$SAVED")" || current="$defaults"
 
 ticked=()
@@ -114,7 +109,7 @@ selected_summary() {
   fi
 }
 
-# --- Checklist: drawn on the terminal, keys read from it.
+# --- Checklist
 pick() {
   [ ${#order[@]} -gt 0 ] || return 0
   local n=${#order[@]} cur=0 key rest i row cols lines mark line old all
@@ -185,7 +180,7 @@ pick() {
   exec 3>&-
 }
 
-# --- 0. Decide which modules to install, before changing anything.
+# --- 0. Choose modules
 mode="" modules=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -226,8 +221,7 @@ for i in "${order[@]}"; do
   if [ "${ticked[$i]}" = 1 ]; then chosen+=("${names[$i]}"); fi
 done
 
-# Record the choice in miserc.local.toml, keeping any other keys in the file. The same set as the
-# defaults stores no env, so this machine follows miserc.toml when the defaults change.
+# The defaults are saved as no env, so this machine follows them when they change
 same_as_defaults=1
 for i in "${!names[@]}"; do
   grep -qxF -- "${names[$i]}" <<<"$defaults" && want=1 || want=0
@@ -247,13 +241,11 @@ else
     if [ -n "$others" ]; then printf '%s\n' "$others"; fi
   } >"$MISERC"
 fi
-# mise reads miserc.local.toml at startup, before bootstrap links the config on a first run,
-# so pass the same choice for this run too.
+# On a first run, mise starts before bootstrap links miserc.local.toml
 MISE_ENV="$(IFS=,; echo "${chosen[*]:-}")"
 export MISE_ENV
 
-# --- 1. Install mise, or update it on a re-run. A mise from a package manager (Homebrew, apt)
-#     refuses to update itself and says how to; the install goes on with the version it has.
+# --- 1. Install or update mise. One from Homebrew or apt can't update itself; carry on with it.
 command -v mise >/dev/null 2>&1 && MISE_BIN="$(command -v mise)"
 if [ -x "$MISE_BIN" ]; then
   info "Updating mise $("$MISE_BIN" --version)"
@@ -263,16 +255,14 @@ else
   curl -fsSL https://mise.run | sh
 fi
 
-# --- 2. bootstrap needs ~/.config/mise to be missing, empty, or already the link it makes.
-#     Move anything else aside: your own config, or a link to another folder.
+# --- 2. Move any other ~/.config/mise aside; bootstrap needs the path free
 if ! is_set_up && { [ -L "$CONFIG_DIR" ] || { [ -d "$CONFIG_DIR" ] && [ -n "$(ls -A "$CONFIG_DIR")" ]; }; }; then
   backup="$CONFIG_DIR.bak.$(date +%Y%m%d%H%M%S)"
   info "Moving existing $CONFIG_DIR to $backup"
   mv "$CONFIG_DIR" "$backup"
 fi
 
-# --- 3. A ticked module's [dotfiles] link won't replace a regular file, such as your own ~/.vimrc,
-#     and stops bootstrap.
+# --- 3. Move aside files that a ticked module would link over; they stop bootstrap
 backup_dotfiles() {
   local json targets target path stamp
   json="$(MISE_CONFIG_DIR="$TMP/repo/.config/mise" "$MISE_BIN" dot status --json 2>/dev/null)" || return 0
@@ -289,16 +279,14 @@ backup_dotfiles() {
 }
 if [ -n "$MISE_ENV" ]; then backup_dotfiles; fi
 
-# --- 4. Bootstrap: packages, dotfile edits, shell activation and tools. mise clones the repo into
-#     its own checkout on a new machine, and fast-forwards that checkout on a re-run.
+# --- 4. Bootstrap
 info "Installing modules: ${chosen[*]:-none} ($(selected_summary | sed 's/^Selected: //'))"
 bootstrap=("$MISE_BIN" bootstrap --from "$REPO_URL" --config-dir .config/mise --update)
 rc=0
-# mise asks before editing shell files; under curl | bash, stdin is the script, so answer from the terminal.
+# Under curl | bash, stdin is the script, so answer prompts from the terminal
 if has_tty; then "${bootstrap[@]}" </dev/tty || rc=$?; else "${bootstrap[@]}" || rc=$?; fi
 
-# Save the choice into the linked config, even when bootstrap stopped partway, so a re-run or
-# `mise bootstrap --update` finishes the same modules.
+# Save the choice even after a failure, so a re-run finishes the same modules
 if is_set_up; then
   if [ -f "$MISERC" ]; then cp "$MISERC" "$CONFIG_DIR/miserc.local.toml"; else rm -f "$CONFIG_DIR/miserc.local.toml"; fi
 fi

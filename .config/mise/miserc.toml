@@ -1,3 +1,2 @@
-# Modules every machine gets unless it picks its own (env in miserc.local.toml, written by the
-# installer's checklist, overrides this list).
+# Default modules; miserc.local.toml overrides them
 env = ["go", "node", "pnpm", "uv", "cf", "cloudflared", "gh", "claude", "codex", "docker-desktop", "docker-engine"]

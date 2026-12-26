@@ -1,8 +1,5 @@
-# Lints the installers and the workflow files, tests the workers.dev Worker, then runs the installer the way the one-liner does
-# on Linux, macOS and Windows: once to install, once more to prove a re-run changes nothing, then
-# `mise run doctor`. Pull requests and pushes test the default modules; the weekly run tests every
-# module, to catch breakage from new tool or mise releases. Docker is left out: Docker Desktop
-# can't install or run on the hosted runners.
+# Pull requests and pushes test the default modules; the weekly run tests all of them.
+# Docker is left out: Docker Desktop can't run on the hosted runners.
 name: ci
 
 on:
@@ -50,8 +47,7 @@ jobs:
           ./actionlint -color
 
   worker:
-    # Tests and builds the workers.dev Worker on every run, so this required check is never
-    # left pending. It needs no Cloudflare secret: deploys are done by hand (see the README).
+    # Runs every time: a skipped required check would stay pending
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -116,7 +112,7 @@ jobs:
         env:
           WORKSTATION_REPO: file://${{ github.workspace }}
           MODULES: ${{ steps.pick.outputs.modules }}
-        # /bin/bash, as `curl | bash` gets on a Mac: Apple's bash 3.2, not a newer one from Homebrew.
+        # On a Mac, /bin/bash is Apple's 3.2, as `curl | bash` gets
         run: |
           /bin/bash --version | head -1
           /bin/bash -s -- --modules "$MODULES" < "$GITHUB_WORKSPACE/install.sh"
@@ -125,7 +121,7 @@ jobs:
       - name: Doctor (macOS, Linux)
         if: runner.os != 'Windows'
         working-directory: ${{ runner.temp }}
-        # A login shell, as a user's new terminal: tools must be on PATH from the startup files alone.
+        # A login shell, like a new terminal
         run: bash -lic 'mise ls && mise run doctor'
       - name: The docker-engine module does nothing on macOS
         if: runner.os == 'macOS'
@@ -147,11 +143,10 @@ jobs:
       - name: Doctor (Windows)
         if: runner.os == 'Windows'
         working-directory: ${{ runner.temp }}
-        # A new PowerShell that loads $PROFILE, as a user's new terminal. A new terminal reads PATH
-        # from the registry, where winget added mise; a CI step inherits the runner's old PATH.
+        # Like a new terminal: loads $PROFILE and reads PATH from the registry
         shell: pwsh
         run: |
-          # The runner's own Docker engine checks the doctor's docker line; it sometimes starts stopped.
+          # The runner's Docker sometimes starts stopped
           Start-Service docker -ErrorAction SilentlyContinue
           $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           pwsh -Command 'mise ls; if (-not $?) { exit 1 }; mise run doctor; exit $LASTEXITCODE'
@@ -161,9 +156,7 @@ jobs:
           exit $LASTEXITCODE
 
   update:
-    # Re-running the one-liner updates mise first. Start from an older mise to prove it. On Linux,
-    # also start from one whose packager turned off self-update, as Homebrew and apt builds do:
-    # the installer must say so and carry on with the mise it has.
+    # Starts from an older mise; on Linux, also from one that can't update itself (Homebrew, apt)
     needs: lint
     strategy:
       fail-fast: false

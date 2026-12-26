@@ -1,5 +1,4 @@
-// The short install URL. It redirects to the scripts on GitHub main and keeps no copy,
-// so a merged change is live without redeploying the Worker.
+// Redirects to the scripts on GitHub main, so a merged change needs no deploy
 const REPO = "https://github.com/yeoyujie/workstation";
 const RAW = "https://raw.githubusercontent.com/yeoyujie/workstation/main";
 
@@ -17,8 +16,7 @@ function redirect(location: string, vary = false): Response {
   return new Response(null, { status: 302, headers });
 }
 
-// Windows PowerShell 5.1 sends "WindowsPowerShell/5.1...", PowerShell 7 sends "PowerShell/7...".
-// Browsers send "Mozilla/..." without either; curl, wget and the rest get the shell script.
+// PowerShell 5.1 also sends "Mozilla/", so check for PowerShell first
 function scriptFor(userAgent: string): "install.ps1" | "install.sh" | null {
   if (/PowerShell\//i.test(userAgent)) return "install.ps1";
   if (userAgent.startsWith("Mozilla/")) return null;
