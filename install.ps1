@@ -1,17 +1,10 @@
-# Set up this machine from the workstation repo on Windows. No clone needed:
-#   irm https://workstation.yeoyujie.workers.dev | iex
-# With an option: & ([scriptblock]::Create((irm <same url>))) -Defaults
-# Safe to re-run.
-# Every tool is a mise module (.config\mise\config.<name>.toml). The defaults are listed in
-# .config\mise\miserc.toml; a machine that picks something else keeps its own list in
-# miserc.local.toml. With no options in an interactive console, a checklist opens with this
-# machine's modules ticked: up/down or j/k move, space toggles, a = all/none, d = defaults,
-# enter installs, q quits.
-#   -Yes       no checklist: keep this machine's modules (also when not run interactively)
-#   -Defaults  no checklist: the default modules, and follow them as they change
-#   -All       no checklist: every module
-#   -None      no checklist: no modules (mise and shell setup only)
-#   -Modules go,node  no checklist: exactly these modules
+# Set up Windows: irm https://workstation.yeoyujie.workers.dev | iex
+# Safe to re-run. These options skip the checklist: & ([scriptblock]::Create((irm <same url>))) -Defaults
+#   -Yes       keep this machine's modules
+#   -Defaults  the default modules, and follow them as they change
+#   -All       every module
+#   -None      just mise and the shell setup
+#   -Modules go,node  exactly these modules
 param(
     [switch]$Yes,
     [switch]$Defaults,
@@ -26,8 +19,7 @@ function Info($msg) { Write-Host "==> $msg" -ForegroundColor Blue }
 $repoUrl = if ($env:WORKSTATION_REPO) { $env:WORKSTATION_REPO } else { 'https://github.com/yeoyujie/workstation.git' }   # or a fork
 $configDir = Join-Path $HOME '.config\mise'
 
-# The module list comes from a throwaway copy of the repo, before changing anything. mise keeps its
-# own checkout ($checkout) and links ~/.config/mise into it; a machine is set up when it does.
+# Read the module list from a throwaway copy; mise keeps its own checkout
 $dataDir = if ($env:MISE_DATA_DIR) { $env:MISE_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'mise' }
 $checkout = Join-Path $dataDir 'bootstrap-repo'
 function IsSetUp {
@@ -41,7 +33,7 @@ function RefreshPath {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
                 [Environment]::GetEnvironmentVariable('Path', 'User')
 }
-# git fetches the repo, here and in mise bootstrap. Windows doesn't ship it.
+# Windows doesn't ship git
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Info 'Installing Git'
     winget install --id Git.Git --exact --accept-source-agreements --accept-package-agreements
@@ -57,15 +49,14 @@ $miserc = Join-Path $tmp 'miserc.local.toml'          # this run's choice, saved
 # This machine's own choice (`env`) from an earlier run, ignored by git.
 $saved = if (IsSetUp) { Join-Path $configDir 'miserc.local.toml' } else { $null }
 
-# What can be installed: config.<name>.toml, line 1 "# Section | description | size | systems".
-# Systems is optional: macos, linux (WSL too), windows. Others don't see the module.
+# Modules: config.<name>.toml, line 1 "# Section | description | size | systems"
+# Systems is optional: macos, linux (WSL too), windows
 $items = @()
 foreach ($f in Get-ChildItem $repoConfig -Filter 'config.*.toml' | Where-Object { $_.Name -notlike '*local*' } | Sort-Object Name) {
     $parts = @(((Get-Content $f.FullName -TotalCount 1) -replace '^#\s*', '') -split '\|' | ForEach-Object { $_.Trim() })
     if ($parts.Count -gt 3 -and ($parts[3] -split '\s+') -notcontains 'windows') { continue }
     $items += [pscustomobject]@{ Name = ($f.Name -replace '^config\.', '' -replace '\.toml$', ''); Section = $parts[0]; Desc = $parts[1]; Size = $parts[2]; Ticked = $false }
 }
-# The name column fits the longest module name, so every row lines up.
 $nameWidth = [Math]::Max(4, ($items | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum)
 
 # Display order: sections alphabetically. The cursor moves through $order.
@@ -85,7 +76,7 @@ function ReadEnv($path) {
 }
 $defaultEnv = ReadEnv $defaultsFile
 if ($null -eq $defaultEnv) { $defaultEnv = @() }
-# This machine's modules: its own env if it set one (even an empty one), else the defaults.
+# An empty env counts as a choice
 $current = if ($saved) { ReadEnv $saved } else { $null }
 if ($null -eq $current) { $current = $defaultEnv }
 foreach ($m in $items) { $m.Ticked = $current -contains $m.Name }
@@ -158,7 +149,7 @@ function Pick {
     }
 }
 
-# 0. Decide which modules to install, before changing anything.
+# 0. Choose modules
 if ($Defaults) { SetDefaults }
 elseif ($All) { foreach ($m in $items) { $m.Ticked = $true } }
 elseif ($None) { foreach ($m in $items) { $m.Ticked = $false } }
@@ -173,8 +164,7 @@ elseif ($Yes -or -not [Environment]::UserInteractive -or [Console]::IsInputRedir
 else { Pick }
 $chosen = @($order | Where-Object { $_.Ticked } | ForEach-Object { $_.Name })
 
-# Record the choice in miserc.local.toml, keeping any other keys in the file. The same set as the
-# defaults stores no env, so this machine follows miserc.toml when the defaults change.
+# The defaults are saved as no env, so this machine follows them when they change
 $sameAsDefaults = -not ($items | Where-Object { $_.Ticked -ne ($defaultEnv -contains $_.Name) })
 $others = @()
 if ($saved -and (Test-Path $saved)) { $others = @(Get-Content $saved | Where-Object { $_ -notmatch '^env\s*=' }) }
@@ -186,16 +176,14 @@ if ($sameAsDefaults -and -not $others.Count) {
     $lines += $others
     [IO.File]::WriteAllText($miserc, (($lines | ForEach-Object { "$_`n" }) -join ''), [Text.UTF8Encoding]::new($false))
 }
-# mise reads miserc.local.toml at startup, before bootstrap links the config on a first run,
-# so pass the same choice for this run too.
+# On a first run, mise starts before bootstrap links miserc.local.toml
 $env:MISE_ENV = $chosen -join ','
 
-# 1. Install mise, or update it on a re-run. mise refuses to update itself when winget installed
-#    it, so winget does it. A mise installed some other way stays as it is.
+# 1. Install or update mise. A winget mise can't update itself, so winget does it.
 if (Get-Command mise -ErrorAction SilentlyContinue) {
     Info "Updating mise $(mise --version)"
     winget upgrade --id jdx.mise --exact --accept-source-agreements --accept-package-agreements | Out-Host
-    # 0x8A15002B: no newer version. Anything else (say, mise not from winget) leaves mise as it is.
+    # -1978335189: no newer version
     if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { Info "Could not update mise with winget; going on with $(mise --version)" }
     RefreshPath
 } else {
@@ -204,8 +192,7 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
     RefreshPath
 }
 
-# 2. bootstrap needs ~/.config/mise to be missing, empty, or already the link it makes.
-#    Move anything else aside: your own config, or a link to another folder.
+# 2. Move any other ~/.config/mise aside; bootstrap needs the path free
 $existing = Get-Item $configDir -Force -ErrorAction SilentlyContinue
 if ($existing -and -not (IsSetUp) -and ($existing.LinkType -or (Get-ChildItem -Force $configDir))) {
     $backup = "$configDir.bak.$(Get-Date -Format yyyyMMddHHmmss)"
@@ -213,9 +200,7 @@ if ($existing -and -not (IsSetUp) -and ($existing.LinkType -or (Get-ChildItem -F
     Move-Item $configDir $backup
 }
 
-# 3. Activate mise in the PowerShell profile. mise bootstrap's shell activation covers only bash, zsh
-#    and fish, and its [dotfiles] edits need a fixed path, while $PROFILE moves with Documents
-#    (often redirected to OneDrive).
+# 3. Activate mise here: bootstrap doesn't cover PowerShell, and $PROFILE can move with OneDrive
 if (-not (Test-Path $PROFILE)) {
     New-Item -ItemType File -Force -Path $PROFILE | Out-Null
 }
@@ -226,8 +211,7 @@ if (Select-String -Path $PROFILE -SimpleMatch 'mise activate' -Quiet) {
     Info "Added mise activation to $PROFILE"
 }
 
-# 4. A ticked module's [dotfiles] entry won't replace a regular file, such as your own VS Code
-#    settings.json, and stops bootstrap.
+# 4. Move aside files that a ticked module would replace; they stop bootstrap
 function BackupDotfiles {
     $ErrorActionPreference = 'Continue'   # PowerShell 5.1 turns a native command's stderr into errors
     $env:MISE_CONFIG_DIR = $repoConfig
@@ -247,15 +231,13 @@ function BackupDotfiles {
 }
 if ($env:MISE_ENV) { BackupDotfiles }
 
-# 5. Bootstrap: packages, tools. mise clones the repo into its own checkout on a new machine, and
-#    fast-forwards that checkout on a re-run.
+# 5. Bootstrap
 $names = if ($chosen.Count) { $chosen -join ' ' } else { 'none' }
 Info "Installing modules: $names ($((SelectedSummary) -replace '^Selected: ', ''))"
 mise bootstrap --from $repoUrl --config-dir .config/mise --update
 $rc = $LASTEXITCODE
 
-# Save the choice into the linked config, even when bootstrap stopped partway, so a re-run or
-# `mise bootstrap --update` finishes the same modules.
+# Save the choice even after a failure, so a re-run finishes the same modules
 if (IsSetUp) {
     $dest = Join-Path $configDir 'miserc.local.toml'
     if (Test-Path $miserc) { Copy-Item $miserc $dest -Force } else { Remove-Item $dest -ErrorAction SilentlyContinue }
