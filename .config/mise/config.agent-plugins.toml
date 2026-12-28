@@ -6,6 +6,7 @@ gh = "latest"
 jq = "latest"
 node = "lts"
 uv = "latest"
+"npm:@playwright/cli" = "latest"
 "npm:typescript" = "latest"
 "npm:typescript-language-server" = "latest"
 
