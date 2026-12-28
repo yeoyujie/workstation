@@ -22,6 +22,7 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 - A `docker-engine` module that installs Docker Engine on Linux, including WSL, through Docker's official script. It leaves an existing Docker alone. `mise run doctor` gives Linux its own advice when Docker is not reachable.
 - The checklist hides modules made for another system: a module can name its systems in a fourth field of its first line.
 - An `agent-plugins` module for macOS and Linux/WSL that installs my Claude Code and Codex plugins and skills from a private repo, with a checklist to pick them per machine.
+- `arke` and `rustyfiles` modules that install these file managers on Windows through Scoop. The installer installs Scoop when either is ticked.
 
 ### Changed
 

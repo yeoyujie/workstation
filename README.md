@@ -18,9 +18,11 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
+| [arke](https://github.com/Koimsurai/Arke) | Arke file manager, through [Scoop](https://scoop.sh). Windows only | | |
 | [docker-desktop](#docker) | Docker Desktop with the `docker` CLI and Compose, through Homebrew or WinGet. macOS and Windows only | | yes |
 | [docker-engine](#docker) | Docker Engine with the `docker` CLI and Compose, through Docker's official script. Linux only, including WSL | | yes |
 | [powertoys](https://learn.microsoft.com/windows/powertoys/) | Microsoft PowerToys: Windows (WinGet) only. Ticked in WSL, it installs PowerToys on Windows through Windows' WinGet | | |
+| [rustyfiles](https://github.com/gelenmedya/rustyfiles) | RustyFiles file manager, through [Scoop](https://scoop.sh). Windows only. Not code-signed yet, and [Microsoft Defender may flag it](https://github.com/gelenmedya/rustyfiles/issues/1200) | | |
 | [vim](https://www.vim.org) | Vim, from the system package manager on Linux/WSL and WinGet on Windows (macOS ships it). Its settings are the `vim-config` module | | |
 | [vscode](https://code.visualstudio.com) | VS Code: macOS (Homebrew cask) and Windows (WinGet). Ticked in WSL, it installs VS Code on Windows through Windows' WinGet. Its settings are the `vscode-config` module | | |
 | **Cloud CLIs** | | | |
@@ -190,6 +192,7 @@ cd worker && npm ci && npx cf auth login && npm run deploy
 
 - Claude Code's self-updater is disabled (`DISABLE_AUTOUPDATER=1`) because mise manages its version. Upgrade with `mise up claude`. That variable also stops Claude Code's plugin auto-update, so `FORCE_AUTOUPDATE_PLUGINS=1` turns it back on for plugin marketplaces that have auto-update enabled.
 - The config needs mise 2026.12.10 or newer (`min_version`). Older versions stop with upgrade instructions.
+- `arke` and `rustyfiles` need Scoop, which the installer adds when you tick either one. Scoop won't install from an administrator PowerShell, so use a normal one.
 - Tools mise installs come first on `PATH`, ahead of copies installed another way (for example `/usr/local/go`, `fnm`).
 
 ## Agent plugins

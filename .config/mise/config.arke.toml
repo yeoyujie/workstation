@@ -1,0 +1,9 @@
+# Apps | Arke file manager (Scoop; not measured) | | windows
+
+[bootstrap.packages]
+"scoop:arke/arke" = { os = "windows" }
+
+# mise can't add a bucket Scoop doesn't know. Exit code 2: already added
+[bootstrap.hooks.pre-packages]
+description = "Add the Arke Scoop bucket"
+run_windows = '''powershell -NoProfile -Command "if (-not (Get-Command scoop.cmd -ErrorAction SilentlyContinue)) { 'skip Arke: Scoop is not installed; re-run the install line'; exit 0 }; $out = scoop.cmd bucket add arke https://github.com/Koimsurai/scoop-bucket; if ($LASTEXITCODE -notin 0, 2) { $out; exit 1 }; exit 0"'''
