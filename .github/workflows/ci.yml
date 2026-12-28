@@ -140,6 +140,18 @@ jobs:
           & ([scriptblock]::Create($script)) -Modules $env:MODULES
           Write-Host '--- re-run'
           & ([scriptblock]::Create($script)) -Yes
+      - name: Scoop apps are installed and can be upgraded (Windows)
+        if: runner.os == 'Windows' && contains(steps.pick.outputs.modules, 'arke')
+        working-directory: ${{ runner.temp }}
+        shell: pwsh
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          foreach ($app in 'arke', 'rustyfiles') {
+            if (-not (Test-Path "$HOME\scoop\apps\$app\current\$app.exe")) { throw "$app is not installed" }
+          }
+          scoop list
+          mise bootstrap packages upgrade --manager scoop --yes
+          exit $LASTEXITCODE
       - name: Doctor (Windows)
         if: runner.os == 'Windows'
         working-directory: ${{ runner.temp }}

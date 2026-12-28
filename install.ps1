@@ -192,6 +192,19 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
     RefreshPath
 }
 
+# mise installs Scoop apps but not Scoop
+$scoopModules = @($chosen | Where-Object { Select-String -Path (Join-Path $repoConfig "config.$_.toml") -SimpleMatch '"scoop:' -Quiet })
+if ($scoopModules.Count -and -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    Info 'Installing Scoop'
+    $scoopInstaller = Join-Path $tmp 'install-scoop.ps1'
+    Invoke-RestMethod https://get.scoop.sh -OutFile $scoopInstaller
+    powershell -NoProfile -ExecutionPolicy Bypass -File $scoopInstaller
+    RefreshPath
+    if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+        throw "could not install Scoop; run this again in a PowerShell that isn't running as administrator, or untick $($scoopModules -join ' and ')"
+    }
+}
+
 # 2. Move any other ~/.config/mise aside; bootstrap needs the path free
 $existing = Get-Item $configDir -Force -ErrorAction SilentlyContinue
 if ($existing -and -not (IsSetUp) -and ($existing.LinkType -or (Get-ChildItem -Force $configDir))) {
