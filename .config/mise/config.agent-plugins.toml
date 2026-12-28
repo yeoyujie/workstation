@@ -1,0 +1,29 @@
+# AI coding agents | | 500 MB | macos linux
+
+[tools]
+bun = "latest"
+gh = "latest"
+jq = "latest"
+node = "lts"
+uv = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
+
+[tasks.agent-plugins]
+description = "Install or update the plugins and skills; --choose picks them again"
+run = '''
+#!/bin/sh
+set -eu
+dir="${AGENT_PLUGINS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-plugins}"
+if [ -d "$dir/.git" ]; then
+  git -C "$dir" pull --ff-only --quiet
+elif ! gh repo clone yeoyujie/agent-plugins "$dir" -- --quiet 2>/dev/null; then
+  echo "agent-plugins is private: run 'gh auth login', then 'mise run agent-plugins'"
+  exit 0
+fi
+exec "$dir/install.sh" "$@"
+'''
+
+[bootstrap.hooks.final]
+description = "Install agent-plugins"
+run = "mise run agent-plugins || echo \"agent-plugins did not finish; try again with: mise run agent-plugins\""

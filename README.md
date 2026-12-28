@@ -14,6 +14,7 @@ Every tool is a [mise bootstrap module](https://mise.jdx.dev/bootstrap/modules.h
 | Tool | What | Size | Default |
 |---|---|---:|:---:|
 | **AI coding agents** | | | |
+| [agent-plugins](#agent-plugins) | My Claude Code and Codex plugins and skills, from a private repo. macOS and Linux/WSL only | 500 MB | |
 | [claude](https://docs.anthropic.com/en/docs/claude-code) | Claude Code | 303 MB | yes |
 | [codex](https://github.com/openai/codex) | OpenAI Codex CLI | 484 MB | yes |
 | **Apps** | | | |
@@ -190,6 +191,18 @@ cd worker && npm ci && npx cf auth login && npm run deploy
 - Claude Code's self-updater is disabled (`DISABLE_AUTOUPDATER=1`) because mise manages its version. Upgrade with `mise up claude`. That variable also stops Claude Code's plugin auto-update, so `FORCE_AUTOUPDATE_PLUGINS=1` turns it back on for plugin marketplaces that have auto-update enabled.
 - The config needs mise 2026.12.10 or newer (`min_version`). Older versions stop with upgrade instructions.
 - Tools mise installs come first on `PATH`, ahead of copies installed another way (for example `/usr/local/go`, `fnm`).
+
+## Agent plugins
+
+The `agent-plugins` module sets up my Claude Code and Codex plugins and skills from `yeoyujie/agent-plugins`. That repo is private, so for anyone else the module installs its tools and skips the rest. Tick `claude` or `codex` too.
+
+On a new machine, log in to GitHub after the install, then run it. The first run opens a second checklist, to pick plugins and skills for that machine:
+
+```sh
+gh auth login
+mise run agent-plugins
+mise run agent-plugins --choose
+```
 
 ## Editor settings
 
