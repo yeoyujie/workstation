@@ -21,6 +21,7 @@ The one-liner always installs from `main`. A version tag marks a tested point on
 - A Databases section with the official command-line clients: `postgres` (`psql`, `pg_dump`), `mysql` (`mysql`, `mysqldump`, client only), `sqlite` (`sqlite3`) and `mongosh`.
 - A `docker-engine` module that installs Docker Engine on Linux, including WSL, through Docker's official script. It leaves an existing Docker alone. `mise run doctor` gives Linux its own advice when Docker is not reachable.
 - The checklist hides modules made for another system: a module can name its systems in a fourth field of its first line.
+- An `agent-plugins` module for macOS and Linux/WSL that installs my Claude Code and Codex plugins and skills from a private repo, with a checklist to pick them per machine.
 
 ### Changed
 
