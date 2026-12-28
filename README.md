@@ -159,7 +159,8 @@ To add a tool, create `.config/mise/config.<name>.toml` with `[tools]` and a fir
 
 ```sh
 mise bootstrap --update --self-update   # update mise, then pull new commits and apply them
-mise up                     # upgrade everything
+mise bootstrap --upgrade    # upgrade everything: tools, and apps from Homebrew, WinGet and Scoop
+mise up                     # upgrade only the tools
 mise ls                     # what's installed
 mise run doctor             # check Docker and the GitHub login
 mise doctor                 # diagnose mise itself
